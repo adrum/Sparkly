@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "title": "Development Builds",
+  "apps": [
+    {
+      "id": "com.example.demoapp",
+      "name": "Demo App",
+      "icon": null,
+      "platform": "ios",
+      "appcastURL": "https://builds.example.com/sample-appcast.xml"
+    },
+    {
+      "id": "com.example.otherapp",
+      "name": "Other App",
+      "icon": null,
+      "platform": "ios",
+      "appcastURL": "https://builds.example.com/sample-appcast.xml"
+    }
+  ]
+}
