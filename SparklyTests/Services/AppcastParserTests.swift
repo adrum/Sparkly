@@ -155,7 +155,14 @@ struct AppcastParserTests {
             edSignature: nil
         )
 
-        #expect(item.id == "100-1.0.0")
+        // The flavor leads the id so a simulator build and a device build of
+        // the same version stay distinct rows.
+        #expect(item.id == "simulator-100-1.0.0")
+
+        var deviceItem = item
+        deviceItem.flavor = .device
+        #expect(deviceItem.id == "device-100-1.0.0")
+        #expect(deviceItem.displayVersion.hasSuffix("· Device"))
     }
 
     @Test func appcastItemDisplayVersion() {

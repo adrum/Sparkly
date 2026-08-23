@@ -18,7 +18,7 @@ struct SparklyTests {
 
     @Test func platformSystemImage() {
         #expect(Platform.ios.systemImage == "iphone")
-        #expect(Platform.android.systemImage == "android")
+        #expect(Platform.android.systemImage == "play.rectangle.fill")
     }
 
     @Test func simulatorDeviceState() {
