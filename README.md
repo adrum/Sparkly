@@ -26,6 +26,9 @@ Setting up Sparkly for your team involves two steps:
 1. Create appcast feeds for each app (standard Sparkle format)
 2. Create a Sparkly index file that points to your appcasts
 
+> The full bucket layout, feed filenames and appcast field reference live in
+> [SPEC.md](SPEC.md) — hand that to whatever publishes your builds.
+
 ## Creating a Sparkly Index
 
 The Sparkly index is a simple JSON file that lists your apps and their appcast URLs:
