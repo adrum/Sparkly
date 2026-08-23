@@ -40,7 +40,8 @@ The Sparkly index is a simple JSON file that lists your apps and their appcast U
       "name": "Acme App",
       "icon": "https://builds.acme.com/icons/acme-app.png",
       "platform": "ios",
-      "appcastURL": "https://builds.acme.com/acme-app/appcast.xml"
+      "appcastURL": "https://builds.acme.com/acme-app/appcast.xml",
+      "deviceAppcastURL": "https://builds.acme.com/acme-app/ios-device/appcast.xml"
     },
     {
       "id": "com.acme.app",

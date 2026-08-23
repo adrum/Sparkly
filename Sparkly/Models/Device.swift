@@ -13,11 +13,13 @@ protocol DeviceProtocol: Identifiable, Hashable, Sendable {
 enum AnyDevice: Identifiable, Hashable, Sendable {
     case simulator(SimulatorDevice)
     case emulator(EmulatorDevice)
+    case physical(PhysicalDevice)
 
     var id: String {
         switch self {
         case .simulator(let device): return "sim-\(device.id)"
         case .emulator(let device): return "emu-\(device.id)"
+        case .physical(let device): return "dev-\(device.id)"
         }
     }
 
@@ -25,12 +27,13 @@ enum AnyDevice: Identifiable, Hashable, Sendable {
         switch self {
         case .simulator(let device): return device.name
         case .emulator(let device): return device.displayName
+        case .physical(let device): return device.name
         }
     }
 
     var platform: Platform {
         switch self {
-        case .simulator: return .ios
+        case .simulator, .physical: return .ios
         case .emulator: return .android
         }
     }
@@ -39,6 +42,7 @@ enum AnyDevice: Identifiable, Hashable, Sendable {
         switch self {
         case .simulator(let device): return device.isBooted
         case .emulator(let device): return device.isOnline
+        case .physical(let device): return device.isConnected
         }
     }
 
@@ -46,6 +50,7 @@ enum AnyDevice: Identifiable, Hashable, Sendable {
         switch self {
         case .simulator(let device): return device.runtimeDisplayName
         case .emulator(let device): return device.runtimeDisplayName
+        case .physical(let device): return device.statusText
         }
     }
 
@@ -59,6 +64,17 @@ enum AnyDevice: Identifiable, Hashable, Sendable {
         return nil
     }
 
+    var physical: PhysicalDevice? {
+        if case .physical(let device) = self { return device }
+        return nil
+    }
+
+    /// Which build flavor this destination runs.
+    var buildFlavor: BuildFlavor {
+        if case .physical = self { return .device }
+        return .simulator
+    }
+
     var deviceIcon: String {
         switch self {
         case .simulator(let device):
@@ -69,6 +85,8 @@ enum AnyDevice: Identifiable, Hashable, Sendable {
             else { return "iphone" }
         case .emulator:
             return "flipphone"
+        case .physical(let device):
+            return device.deviceIcon
         }
     }
 }

@@ -19,6 +19,7 @@ final class BuildListViewModel: @unchecked Sendable {
     private let adbService: ADBService
     private let simulatorInstaller: SimulatorInstaller
     private let emulatorInstaller: EmulatorInstaller
+    private let physicalInstaller: PhysicalDeviceInstaller
 
     var filteredApps: [AppWithBuilds] {
         var result = apps
@@ -47,7 +48,8 @@ final class BuildListViewModel: @unchecked Sendable {
         downloadManager: DownloadManager,
         cache: BuildCache,
         simctlService: SimctlService,
-        adbService: ADBService = ADBService()
+        adbService: ADBService = ADBService(),
+        deviceCtlService: DeviceCtlService = DeviceCtlService()
     ) {
         self.indexService = indexService
         self.downloadManager = downloadManager
@@ -56,6 +58,7 @@ final class BuildListViewModel: @unchecked Sendable {
         self.adbService = adbService
         self.simulatorInstaller = SimulatorInstaller(simctlService: simctlService)
         self.emulatorInstaller = EmulatorInstaller(adbService: adbService)
+        self.physicalInstaller = PhysicalDeviceInstaller(deviceCtlService: deviceCtlService)
     }
 
     @MainActor
@@ -86,7 +89,20 @@ final class BuildListViewModel: @unchecked Sendable {
             guard app.platform == .ios else {
                 throw SparklyError.platformMismatch(expected: .ios, got: app.platform)
             }
+            // A device-signed IPA does not run on a simulator, and vice versa.
+            guard item.flavor == .simulator else {
+                throw SparklyError.flavorMismatch(item.flavor, deviceName: simulator.name)
+            }
             try await simulatorInstaller.install(archivePath: archivePath, app: app, device: simulator)
+
+        case .physical(let physical):
+            guard app.platform == .ios else {
+                throw SparklyError.platformMismatch(expected: .ios, got: app.platform)
+            }
+            guard item.flavor == .device else {
+                throw SparklyError.flavorMismatch(item.flavor, deviceName: physical.name)
+            }
+            try await physicalInstaller.install(archivePath: archivePath, app: app, device: physical)
 
         case .emulator(let emulator):
             guard app.platform == .android else {

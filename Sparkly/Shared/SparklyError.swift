@@ -22,6 +22,7 @@ enum SparklyError: LocalizedError {
     case adbNotFound
     case emulatorNotFound(String)
     case platformMismatch(expected: Platform, got: Platform)
+    case flavorMismatch(BuildFlavor, deviceName: String)
 
     var errorDescription: String? {
         switch self {
@@ -75,6 +76,13 @@ enum SparklyError: LocalizedError {
             return "Android emulator not found: \(message)"
         case .platformMismatch(let expected, let got):
             return "Platform mismatch: expected \(expected.displayName), got \(got.displayName)"
+        case .flavorMismatch(let flavor, let deviceName):
+            switch flavor {
+            case .simulator:
+                return "This is a simulator build — \(deviceName) needs a device-signed build (marked Device in the list)."
+            case .device:
+                return "This is a device-signed build — install it on a physical device, or pick a simulator build for \(deviceName)."
+            }
         }
     }
 

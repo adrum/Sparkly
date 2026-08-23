@@ -4,6 +4,7 @@ import Observation
 @Observable
 final class DeviceListViewModel: @unchecked Sendable {
     private(set) var simulators: [SimulatorDevice] = []
+    private(set) var physicalDevices: [PhysicalDevice] = []
     private(set) var emulators: [EmulatorDevice] = []
     private(set) var availableAVDs: [AVDInfo] = []
     private(set) var isLoading = false
@@ -13,14 +14,22 @@ final class DeviceListViewModel: @unchecked Sendable {
     var selectedDevice: AnyDevice?
 
     private let simctlService: SimctlService
+    private let deviceCtlService: DeviceCtlService
     private let adbService: ADBService
     private let avdManager: AVDManager
 
     /// All devices as unified AnyDevice array
     var allDevices: [AnyDevice] {
+        // Hardware first: when a real device is plugged in, it is almost
+        // always the one the build is for.
+        let phys = physicalDevices.map { AnyDevice.physical($0) }
         let sims = simulators.map { AnyDevice.simulator($0) }
         let emus = emulators.map { AnyDevice.emulator($0) }
-        return sims + emus
+        return phys + sims + emus
+    }
+
+    var connectedPhysicalDevices: [PhysicalDevice] {
+        physicalDevices.filter { $0.isConnected }
     }
 
     /// Legacy compatibility - returns simulators
@@ -40,8 +49,14 @@ final class DeviceListViewModel: @unchecked Sendable {
         return !emulators.isEmpty || adbService.isAvailable()
     }
 
-    init(simctlService: SimctlService, adbService: ADBService = ADBService(), avdManager: AVDManager = AVDManager()) {
+    init(
+        simctlService: SimctlService,
+        deviceCtlService: DeviceCtlService = DeviceCtlService(),
+        adbService: ADBService = ADBService(),
+        avdManager: AVDManager = AVDManager()
+    ) {
         self.simctlService = simctlService
+        self.deviceCtlService = deviceCtlService
         self.adbService = adbService
         self.avdManager = avdManager
     }
@@ -58,19 +73,23 @@ final class DeviceListViewModel: @unchecked Sendable {
         errorMessage = nil
         defer { isLoading = false }
 
-        // Fetch iOS simulators, Android emulators, and available AVDs in parallel
+        // Fetch simulators, physical devices, emulators and AVDs in parallel
         async let simulatorsTask = fetchSimulators()
+        async let physicalTask = fetchPhysicalDevices()
         async let emulatorsTask = fetchEmulators()
         async let avdsTask = fetchAvailableAVDs()
 
-        let (sims, emus, avds) = await (simulatorsTask, emulatorsTask, avdsTask)
+        let (sims, phys, emus, avds) = await (simulatorsTask, physicalTask, emulatorsTask, avdsTask)
         simulators = sims
+        physicalDevices = phys
         emulators = emus
         availableAVDs = avds
 
         // Auto-select first ready device if none selected
         if selectedDevice == nil {
-            if let booted = bootedSimulators.first {
+            if let connected = connectedPhysicalDevices.first {
+                selectedDevice = .physical(connected)
+            } else if let booted = bootedSimulators.first {
                 selectedDevice = .simulator(booted)
             } else if let online = onlineEmulators.first {
                 selectedDevice = .emulator(online)
@@ -89,6 +108,17 @@ final class DeviceListViewModel: @unchecked Sendable {
             await MainActor.run {
                 errorMessage = error.localizedDescription
             }
+            return []
+        }
+    }
+
+    private func fetchPhysicalDevices() async -> [PhysicalDevice] {
+        guard await deviceCtlService.isAvailable() else { return [] }
+
+        do {
+            return try await deviceCtlService.listDevices()
+        } catch {
+            // Physical devices are optional; a devicectl hiccup is not an error state.
             return []
         }
     }
@@ -196,6 +226,13 @@ final class DeviceListViewModel: @unchecked Sendable {
             } catch {
                 return []
             }
+        case .physical(let dev):
+            guard dev.isConnected else { return [] }
+            do {
+                return try await deviceCtlService.listInstalledApps(deviceID: dev.identifier)
+            } catch {
+                return []
+            }
         }
     }
 
@@ -207,6 +244,8 @@ final class DeviceListViewModel: @unchecked Sendable {
                 try await simctlService.launch(udid: sim.udid, bundleID: app.bundleID)
             case .emulator(let emu):
                 try await adbService.launch(serial: emu.serial, packageName: app.bundleID)
+            case .physical(let dev):
+                try await deviceCtlService.launch(deviceID: dev.identifier, bundleID: app.bundleID)
             }
         } catch {
             errorMessage = error.localizedDescription
@@ -214,7 +253,9 @@ final class DeviceListViewModel: @unchecked Sendable {
     }
 
     func selectFirstBootedDevice() {
-        if let booted = bootedSimulators.first {
+        if let connected = connectedPhysicalDevices.first {
+            selectedDevice = .physical(connected)
+        } else if let booted = bootedSimulators.first {
             selectedDevice = .simulator(booted)
         } else if let online = onlineEmulators.first {
             selectedDevice = .emulator(online)

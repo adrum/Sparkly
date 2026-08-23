@@ -79,6 +79,12 @@ struct MainView: View {
                     viewModel: deviceListViewModel,
                     knownApps: buildListViewModel.apps
                 )
+            case .physical(let device):
+                PhysicalDetailView(
+                    device: device,
+                    viewModel: deviceListViewModel,
+                    knownApps: buildListViewModel.apps
+                )
             }
         case .app:
             BuildListView(

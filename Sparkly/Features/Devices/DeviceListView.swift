@@ -22,6 +22,11 @@ struct DeviceListView: View {
                     }
                     .contextMenu {
                         switch device {
+                        case .physical(let dev):
+                            Button("Copy Identifier") {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(dev.identifier, forType: .string)
+                            }
                         case .simulator(let sim):
                             if sim.isBooted {
                                 Button("Shutdown") {

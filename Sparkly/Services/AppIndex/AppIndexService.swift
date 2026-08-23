@@ -98,13 +98,28 @@ actor AppIndexService {
     }
 
     func fetchAppcast(for app: AppEntry) async throws -> [AppcastItem] {
+        var items = try await fetchAppcast(from: app.appcastURL, flavor: .simulator)
+        // The device feed is additive: its failure must not hide the
+        // simulator builds that did load.
+        if let deviceURL = app.deviceAppcastURL,
+           let deviceItems = try? await fetchAppcast(from: deviceURL, flavor: .device) {
+            items += deviceItems
+        }
+        return items
+    }
+
+    private func fetchAppcast(from url: URL, flavor: BuildFlavor) async throws -> [AppcastItem] {
         do {
-            let data = try await fetchData(from: app.appcastURL)
-            return try parser.parse(data: data)
+            let data = try await fetchData(from: url)
+            return try parser.parse(data: data).map { item in
+                var item = item
+                item.flavor = flavor
+                return item
+            }
         } catch let error as SparklyError {
             throw error
         } catch {
-            throw SparklyError.appcastFetchFailed(app.appcastURL, underlying: error)
+            throw SparklyError.appcastFetchFailed(url, underlying: error)
         }
     }
 

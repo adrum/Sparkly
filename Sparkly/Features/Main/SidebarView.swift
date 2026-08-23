@@ -113,6 +113,23 @@ struct SidebarView: View {
             simulatorContextMenu(for: sim)
         case .emulator(let emu):
             emulatorContextMenu(for: emu)
+        case .physical(let dev):
+            physicalContextMenu(for: dev)
+        }
+    }
+
+    @ViewBuilder
+    private func physicalContextMenu(for device: PhysicalDevice) -> some View {
+        Text(device.model)
+        if let osVersion = device.osVersion {
+            Text(osVersion)
+        }
+
+        Divider()
+
+        Button("Copy Identifier") {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(device.identifier, forType: .string)
         }
     }
 
