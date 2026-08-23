@@ -5,6 +5,16 @@ The web directory (PWA) and any other consumer follow them. Publishers (CI
 lanes, scripts) write artifacts and appcasts; Sparkly reads them and generates
 the index and OTA manifests.
 
+**The appcast format is upstream Sparkle 2's, unchanged.** Every `sparkle:`
+element in a feed means exactly what
+[sparkle-project.org](https://sparkle-project.org/documentation/publishing/)
+documents — nothing is added to or reinterpreted in that namespace, so a feed
+here is a valid Sparkle appcast and a Sparkle appcast is a valid feed here.
+Everything Sparkly adds lives in its own namespace,
+`xmlns:sparkly="https://austindrummond.com/xml-namespaces/sparkly"`, which any
+conforming XML parser ignores. Conventions (filenames, layout, ordering) wrap
+the format; they never change it.
+
 ## Bucket layout
 
 ```
@@ -80,7 +90,9 @@ Standard Sparkle 2 appcast. Namespace:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+<rss version="2.0"
+     xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"
+     xmlns:sparkly="https://austindrummond.com/xml-namespaces/sparkly">
   <channel>
     <title>MyApp — iOS Device</title>
     <item>
@@ -89,7 +101,7 @@ Standard Sparkle 2 appcast. Namespace:
       <pubDate>Wed, 15 Jan 2025 10:30:00 +0000</pubDate>
       <sparkle:version>456</sparkle:version>
       <sparkle:shortVersionString>1.2.3</sparkle:shortVersionString>
-      <sparkle:bundleIdentifier>com.example.myapp</sparkle:bundleIdentifier>
+      <sparkly:bundleIdentifier>com.example.myapp</sparkly:bundleIdentifier>
       <sparkle:minimumSystemVersion>17.0</sparkle:minimumSystemVersion>
       <sparkle:channel>beta</sparkle:channel>
       <description><![CDATA[<ul><li>Fixed the thing.</li></ul>]]></description>
@@ -121,12 +133,12 @@ Standard Sparkle 2 appcast. Namespace:
 | `<guid isPermaLink="false">` | strongly recommended | Build identity — see below. |
 | `<sparkle:shortVersionString>` | recommended | Also accepted as an `<enclosure>` attribute. |
 | `<pubDate>` | recommended | RFC 2822. Tiebreak only. |
-| `<sparkle:bundleIdentifier>` | **yes for `appcast-device.xml`** | Goes into the generated OTA manifest. Falls back to `app.json → bundle_id`, then the slug. |
+| `<sparkly:bundleIdentifier>` | **yes for `appcast-device.xml`** | Goes into the generated OTA manifest. Falls back to `app.json → bundle_id`, then the slug. |
 | `<description>` | optional | Release notes, HTML in CDATA. |
 | `<sparkle:releaseNotesLink>` | optional | URL alternative; `<description>` wins if both present. |
 | `<enclosure length>` | optional | Bytes; shown in the UI. Set it — it's free at publish time. |
 | `<sparkle:edSignature>` | optional | Stored and displayed; **not verified** — code signing does integrity on-device. Absence is not suspicious. |
-| `<sparkle:minimumSystemVersion>` | optional | Min iOS version; the PWA greys out builds the visitor's device can't run. Android feeds may use `<sparkle:minimumAndroidVersion>` (API level). |
+| `<sparkle:minimumSystemVersion>` | optional | Min iOS version; the PWA greys out builds the visitor's device can't run. Android feeds may use `<sparkly:minimumAndroidVersion>` (API level). |
 | `<sparkle:channel>` | optional | Track within a feed. Absent = default channel. |
 
 Unrecognized elements are preserved on round-trip, never dropped.
@@ -151,7 +163,7 @@ and fires a spurious "new build" notification. Use something deterministic:
 
 **Publishers do not upload manifests into the directory's flow.** The server
 generates a `manifest.plist` per item on demand — from the item's enclosure
-URL (pre-signed if needed), `sparkle:bundleIdentifier`,
+URL (pre-signed if needed), `sparkly:bundleIdentifier`,
 `shortVersionString`, and the app icon — and the PWA's install button is
 `itms-services://?action=download-manifest&url=<generated-manifest-url>`.
 Per-item, so **every listed version is installable**, not just the latest. A
@@ -210,6 +222,6 @@ appcast write is a single object put: no multipart, no rename dance.
 Fastlane lanes of this shape (`fastlane ios sim`,
 `fastlane ios device`) implement this spec: `SPARKLEY_PREFIX` env (default
 `sparkley`) → `<slug>/appcast.xml` + `<slug>/appcast-device.xml` + `builds/`,
-relative enclosures, deterministic guids, `bundleIdentifier` on device items,
-20-item merged history, artifact-first ordering, R2 or S3 auto-detected from
-the environment.
+relative enclosures, deterministic guids, `sparkly:bundleIdentifier` on
+device items, 20-item merged history, artifact-first ordering, R2 or S3
+auto-detected from the environment.
