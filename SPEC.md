@@ -199,9 +199,9 @@ consume identical data:
   "version": 1,
   "title": "…",
   "apps": [
-    { "id": "<slug>", "name": "…", "icon": "…/icon.png", "platform": "ios",
+    { "id": "com.example.myapp", "slug": "<slug>", "name": "…", "icon": "…/icon.png", "platform": "ios",
       "appcastURL": "…/<slug>/appcast.xml", "deviceAppcastURL": "…/<slug>/appcast-device.xml" },
-    { "id": "<slug>", "name": "…", "icon": "…/icon.png", "platform": "android",
+    { "id": "com.example.myapp.android", "slug": "<slug>", "name": "…", "icon": "…/icon.png", "platform": "android",
       "appcastURL": "…/<slug>/appcast-android-emulator.xml", "deviceAppcastURL": "…/<slug>/appcast-android.xml" }
   ]
 }
@@ -210,6 +210,24 @@ consume identical data:
 A platform entry appears only when at least one of its feeds exists.
 `appcastURL` is the desktop-installable feed (simulator/emulator);
 `deviceAppcastURL` is the hardware feed.
+
+### `id` is the bundle identifier, not the slug
+
+`id` is passed straight to `simctl launch --bundleID`, `devicectl … launch` and
+`adb shell am start`, and is matched against the bundle ids of apps already
+installed on a device. A slug there launches nothing and matches nothing, so
+`id` is **the real bundle identifier for that platform** — an Android package
+name is not an iOS bundle id, so each platform entry resolves its own.
+
+It is taken from `sparkle:bundleIdentifier` on that platform's newest build,
+falling back to `app.json → bundle_id`, and only as a last resort to the slug
+(which is logged, because launching will fail). The slug travels in its own
+`slug` field so an entry stays traceable to its prefix.
+
+**`id` alone is therefore not unique.** Publishing the same reverse-DNS
+identifier for iOS and Android is normal, so the index key is the pair
+(`platform`, `id`). Consumers must key on both: keying on `id` alone shows one
+platform's builds under the other.
 
 ## Publishing order
 
