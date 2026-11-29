@@ -9,14 +9,62 @@ struct PhysicalDetailView: View {
 
     @State private var installedApps: [InstalledApp] = []
     @State private var isLoadingApps = false
+    @State private var didCopyUDID = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
+            if device.udid != nil {
+                Divider()
+                registration
+            }
             Divider()
             appsList
         }
         .task(id: device.id) { await loadApps() }
+    }
+
+    /// The UDID has to reach whoever manages the signing certificates before
+    /// this device can install an ad-hoc build, and nothing else in the
+    /// toolchain surfaces it in a form a tester can hand over.
+    @ViewBuilder
+    private var registration: some View {
+        if let udid = device.udid {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Device UDID")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(udid)
+                        .font(.system(.footnote, design: .monospaced))
+                        .textSelection(.enabled)
+                }
+
+                Spacer()
+
+                VStack(alignment: .trailing, spacing: 3) {
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(udid, forType: .string)
+                        didCopyUDID = true
+                        Task {
+                            try? await Task.sleep(for: .seconds(2))
+                            didCopyUDID = false
+                        }
+                    } label: {
+                        Label(didCopyUDID ? "Copied" : "Copy UDID",
+                              systemImage: didCopyUDID ? "checkmark" : "doc.on.doc")
+                    }
+                    .controlSize(.small)
+
+                    Text("Needed in the provisioning profile for ad-hoc builds.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 10)
+        }
     }
 
     private var header: some View {

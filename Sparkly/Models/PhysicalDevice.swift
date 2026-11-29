@@ -3,11 +3,22 @@ import Foundation
 /// A paired physical device (iPhone, iPad, Vision Pro), as CoreDevice sees it.
 struct PhysicalDevice: Identifiable, Sendable, Hashable {
     /// CoreDevice identifier — what `devicectl --device` takes.
+    ///
+    /// This is CoreDevice's own UUID and is **not** the provisioning UDID; the
+    /// two are entirely different values for a physical device.
     let identifier: String
     let name: String
     /// Marketing or product name, e.g. "iPhone 15 Pro (iPhone16,1)".
     let model: String
     let osVersion: String?
+
+    /// The hardware UDID, which is what goes into a provisioning profile so
+    /// this device can run ad-hoc builds.
+    ///
+    /// Modern devices report the 24-character ECID form
+    /// (`00008130-00011D2E2290013A`); older hardware reports 40 hex digits.
+    let udid: String?
+
     let state: State
 
     var id: String { identifier }
@@ -72,6 +83,10 @@ struct DeviceCtlList: Codable, Sendable {
             let marketingName: String?
             let productType: String?
             let platform: String?
+            /// The provisioning UDID — distinct from the CoreDevice identifier.
+            let udid: String?
+            /// "physical" or "simulated". `devicectl` lists simulators too.
+            let reality: String?
         }
 
         struct ConnectionProperties: Codable, Sendable {
@@ -81,6 +96,14 @@ struct DeviceCtlList: Codable, Sendable {
 
         func toPhysicalDevice() -> PhysicalDevice? {
             guard let identifier else { return nil }
+
+            // `devicectl list devices` includes simulators, which simctl
+            // already owns. Listing them here would double them up in the
+            // sidebar and offer devicectl installs for them.
+            if let reality = hardwareProperties?.reality?.lowercased(), reality != "physical" {
+                return nil
+            }
+
             let model = [hardwareProperties?.marketingName, hardwareProperties?.productType]
                 .compactMap { $0 }.joined(separator: " ")
             // devicectl reports availability in the tunnel state ("connected")
@@ -97,6 +120,7 @@ struct DeviceCtlList: Codable, Sendable {
                 name: deviceProperties?.name ?? model.ifEmpty("Device"),
                 model: model.ifEmpty(hardwareProperties?.platform ?? "iOS device"),
                 osVersion: deviceProperties?.osVersionNumber,
+                udid: hardwareProperties?.udid,
                 state: state
             )
         }
