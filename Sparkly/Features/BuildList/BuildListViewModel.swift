@@ -40,7 +40,7 @@ final class BuildListViewModel: @unchecked Sendable {
 
     var selectedAppBuilds: [AppcastItem] {
         guard let selectedApp else { return [] }
-        return apps.first { $0.app.id == selectedApp.id }?.sortedBuilds ?? []
+        return apps.first { $0.app.key == selectedApp.key }?.sortedBuilds ?? []
     }
 
     init(

@@ -19,6 +19,22 @@ struct AppEntry: Codable, Sendable, Identifiable, Hashable {
         case deviceAppcastURL
     }
 
+    /// Identity of an entry within an index.
+    ///
+    /// `id` is the real bundle identifier — it is what gets passed to
+    /// `simctl launch --bundleID` and friends — and it is deliberately NOT
+    /// unique on its own: shipping the same reverse-DNS id on iOS and Android
+    /// is normal. Anything that looks an entry up, or derives a cache or
+    /// download key from one, keys on this instead.
+    ///
+    /// Safe to use as a single path component.
+    var key: String { "\(platform.rawValue)-\(id)" }
+
+    /// Stable key for one build of this app, across platforms and flavors.
+    func downloadID(for item: AppcastItem) -> String {
+        "\(key)-\(item.id)"
+    }
+
     init(id: String, name: String, icon: URL?, platform: Platform, appcastURL: URL, deviceAppcastURL: URL? = nil) {
         self.id = id
         self.name = name

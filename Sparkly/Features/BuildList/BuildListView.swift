@@ -105,7 +105,7 @@ struct BuildListView: View {
     }
 
     private func refreshCacheStatus(for app: AppEntry) async {
-        let builds = viewModel.apps.first { $0.app.id == app.id }?.builds ?? []
+        let builds = viewModel.apps.first { $0.app.key == app.key }?.builds ?? []
 
         for build in builds {
             let isCached = await cache.cachedPath(for: build, app: app) != nil

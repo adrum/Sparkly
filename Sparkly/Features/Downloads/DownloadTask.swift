@@ -22,7 +22,7 @@ final class DownloadTask: NSObject, @unchecked Sendable, URLSessionDownloadDeleg
         item: AppcastItem,
         completion: CheckedContinuation<URL, Error>
     ) {
-        self.id = "\(app.id)-\(item.bundleVersion)"
+        self.id = app.downloadID(for: item)
         self.url = url
         self.app = app
         self.item = item

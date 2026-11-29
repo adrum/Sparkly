@@ -4,7 +4,9 @@ struct AppWithBuilds: Identifiable, Sendable {
     let app: AppEntry
     let builds: [AppcastItem]
 
-    var id: String { app.id }
+    /// Keyed on the entry's platform-qualified key, not its bundle identifier:
+    /// the same id legitimately appears on both iOS and Android.
+    var id: String { app.key }
 
     var latestBuild: AppcastItem? {
         builds.first

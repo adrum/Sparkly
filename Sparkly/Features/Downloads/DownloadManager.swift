@@ -35,7 +35,7 @@ struct DownloadInfo: Identifiable, Sendable {
     var progress: Double
 
     init(app: AppEntry, item: AppcastItem) {
-        self.id = "\(app.id)-\(item.bundleVersion)"
+        self.id = app.downloadID(for: item)
         self.app = app
         self.item = item
         self.state = .pending
@@ -60,7 +60,7 @@ final class DownloadManager: @unchecked Sendable {
             return cached
         }
 
-        let taskID = "\(app.id)-\(item.bundleVersion)"
+        let taskID = app.downloadID(for: item)
 
         lock.lock()
         if activeTasks[taskID] != nil {
@@ -139,7 +139,7 @@ final class DownloadManager: @unchecked Sendable {
     }
 
     func cancel(app: AppEntry, item: AppcastItem) {
-        let taskID = "\(app.id)-\(item.bundleVersion)"
+        let taskID = app.downloadID(for: item)
 
         lock.lock()
         let task = activeTasks[taskID]
@@ -162,7 +162,7 @@ final class DownloadManager: @unchecked Sendable {
     }
 
     func isDownloading(_ item: AppcastItem, for app: AppEntry) -> Bool {
-        let taskID = "\(app.id)-\(item.bundleVersion)"
+        let taskID = app.downloadID(for: item)
         lock.lock()
         let exists = activeTasks[taskID] != nil
         lock.unlock()
@@ -170,7 +170,7 @@ final class DownloadManager: @unchecked Sendable {
     }
 
     func downloadInfo(for item: AppcastItem, app: AppEntry) -> DownloadInfo? {
-        let taskID = "\(app.id)-\(item.bundleVersion)"
+        let taskID = app.downloadID(for: item)
         return downloads.first { $0.id == taskID }
     }
 

@@ -9,7 +9,9 @@ struct SimulatorDetailView: View {
     @State private var isLoadingApps = false
 
     private func matchingAppEntry(for installedApp: InstalledApp) -> AppEntry? {
-        knownApps.first { $0.app.id == installedApp.bundleID }?.app
+        // Scoped to iOS: the same bundle identifier is often published for
+        // Android too, and that entry's builds cannot go on a simulator.
+        knownApps.first { $0.app.platform == .ios && $0.app.id == installedApp.bundleID }?.app
     }
 
     var body: some View {

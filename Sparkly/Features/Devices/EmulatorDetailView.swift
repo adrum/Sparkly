@@ -9,7 +9,9 @@ struct EmulatorDetailView: View {
     @State private var isLoadingApps = false
 
     private func matchingAppEntry(for installedApp: InstalledApp) -> AppEntry? {
-        knownApps.first { $0.app.id == installedApp.bundleID }?.app
+        // Scoped to Android: the same package name is often published as an
+        // iOS bundle id too, and that entry's builds cannot go on an emulator.
+        knownApps.first { $0.app.platform == .android && $0.app.id == installedApp.bundleID }?.app
     }
 
     var body: some View {

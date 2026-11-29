@@ -163,7 +163,7 @@ actor BuildCache {
 
     private func buildPath(for item: AppcastItem, app: AppEntry) -> URL {
         cacheDirectory
-            .appendingPathComponent(app.id, isDirectory: true)
+            .appendingPathComponent(app.key, isDirectory: true)
             .appendingPathComponent("\(item.shortVersion)-\(item.bundleVersion)", isDirectory: true)
     }
 
