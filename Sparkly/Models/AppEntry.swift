@@ -5,10 +5,28 @@ struct AppEntry: Codable, Sendable, Identifiable, Hashable {
     let name: String
     let icon: URL?
     let platform: Platform
-    let appcastURL: URL
+    /// Feed of desktop-installable builds — simulator zips, or emulator APKs.
+    ///
+    /// Optional, because an app can publish hardware builds only: an ad-hoc
+    /// iOS app distributed to testers often has no simulator feed at all. An
+    /// entry needs at least one of the two feeds to be worth listing.
+    let appcastURL: URL?
+
     /// Feed of device-signed builds (ad-hoc IPAs) for physical hardware.
     /// Absent, the app only offers simulator builds.
     let deviceAppcastURL: URL?
+
+    /// Every feed this entry publishes, with the flavor each one carries.
+    ///
+    /// The flavor comes from which field a feed arrived in, so the same URL
+    /// must never be put in both — its builds would be offered as simulator
+    /// installs as well, and a simulator cannot run a signed IPA.
+    var feeds: [(url: URL, flavor: BuildFlavor)] {
+        var result: [(url: URL, flavor: BuildFlavor)] = []
+        if let appcastURL { result.append((appcastURL, .simulator)) }
+        if let deviceAppcastURL { result.append((deviceAppcastURL, .device)) }
+        return result
+    }
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -35,7 +53,7 @@ struct AppEntry: Codable, Sendable, Identifiable, Hashable {
         "\(key)-\(item.id)"
     }
 
-    init(id: String, name: String, icon: URL?, platform: Platform, appcastURL: URL, deviceAppcastURL: URL? = nil) {
+    init(id: String, name: String, icon: URL?, platform: Platform, appcastURL: URL?, deviceAppcastURL: URL? = nil) {
         self.id = id
         self.name = name
         self.icon = icon

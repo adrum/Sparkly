@@ -255,9 +255,17 @@ struct SidebarView: View {
             NSPasteboard.general.setString(appWithBuilds.app.id, forType: .string)
         }
 
-        Button("Copy Appcast URL") {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(appWithBuilds.app.appcastURL.absoluteString, forType: .string)
+        // A device-only app has no simulator feed, so copy whichever it
+        // publishes — and offer nothing when it publishes neither.
+        let feeds = appWithBuilds.app.feeds
+        if !feeds.isEmpty {
+            Button(feeds.count == 1 ? "Copy Appcast URL" : "Copy Appcast URLs") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(
+                    feeds.map(\.url.absoluteString).joined(separator: "\n"),
+                    forType: .string
+                )
+            }
         }
     }
 }

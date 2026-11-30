@@ -209,7 +209,27 @@ consume identical data:
 
 A platform entry appears only when at least one of its feeds exists.
 `appcastURL` is the desktop-installable feed (simulator/emulator);
-`deviceAppcastURL` is the hardware feed.
+`deviceAppcastURL` is the hardware feed. **Both are optional, and an entry
+needs at least one.** An ad-hoc iOS app with no simulator feed omits
+`appcastURL` and ships only `deviceAppcastURL`.
+
+Never put the same feed URL in both fields. The flavor of a build comes from
+which field its feed arrived in, so a device feed listed as `appcastURL` has
+its IPAs offered as simulator installs, which a simulator cannot run.
+
+Every URL in the index must be **absolute**. Unlike an enclosure inside a
+feed, these are not resolved against anything.
+
+### Who writes it
+
+The rule that publishers never write `sparkley-index.json` is about not
+fighting over one object: where the Sparkly web service scans a bucket, it
+owns that file and overwrites it on every sync, so a second writer would lose.
+
+A site with no bucket and no sync has no such owner, and whatever builds the
+site **is** its index generator. A static-site generator writing this file at
+its web root is correct and expected. The constraint is one writer per index,
+not one piece of software for all time.
 
 ### `id` is the bundle identifier, not the slug
 

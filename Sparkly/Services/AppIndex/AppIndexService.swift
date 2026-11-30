@@ -98,13 +98,31 @@ actor AppIndexService {
     }
 
     func fetchAppcast(for app: AppEntry) async throws -> [AppcastItem] {
-        var items = try await fetchAppcast(from: app.appcastURL, flavor: .simulator)
-        // The device feed is additive: its failure must not hide the
-        // simulator builds that did load.
-        if let deviceURL = app.deviceAppcastURL,
-           let deviceItems = try? await fetchAppcast(from: deviceURL, flavor: .device) {
-            items += deviceItems
+        let feeds = app.feeds
+
+        guard !feeds.isEmpty else {
+            throw SparklyError.noFeedsForApp(app.name)
         }
+
+        var items: [AppcastItem] = []
+        var firstFailure: Error?
+
+        // Each feed is additive: one failing must not hide the builds another
+        // loaded, which matters most for an app published across two feeds
+        // where only the device one is reachable off-network.
+        for feed in feeds {
+            do {
+                items += try await fetchAppcast(from: feed.url, flavor: feed.flavor)
+            } catch {
+                firstFailure = firstFailure ?? error
+            }
+        }
+
+        // Only a total failure is worth reporting; a partial list is useful.
+        if items.isEmpty, let firstFailure {
+            throw firstFailure
+        }
+
         return items
     }
 

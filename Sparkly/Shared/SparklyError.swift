@@ -17,6 +17,7 @@ enum SparklyError: LocalizedError {
     case shellCommandFailed(command: String, exitCode: Int32, output: String?)
     case invalidURL(String)
     case noIndexConfigured
+    case noFeedsForApp(String)
     case unsupportedPlatform(Platform)
     case fileNotFound(URL)
     case adbNotFound
@@ -34,6 +35,8 @@ enum SparklyError: LocalizedError {
             return "Failed to fetch appcast from \(url): \(error.localizedDescription)"
         case .appcastParsingFailed(let error):
             return "Failed to parse appcast: \(error?.localizedDescription ?? "Unknown error")"
+        case .noFeedsForApp(let name):
+            return "\(name) lists no appcast feeds."
         case .simulatorNotFound(let udid):
             return "Simulator \(udid) not found"
         case .simulatorBootFailed(let udid, let error):
