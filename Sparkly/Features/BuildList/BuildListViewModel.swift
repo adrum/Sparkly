@@ -7,6 +7,10 @@ final class BuildListViewModel: @unchecked Sendable {
     private(set) var isLoading = false
     private(set) var errorMessage: String?
 
+    /// Set when the app list loaded but at least one index source did not, so
+    /// a short list can be explained rather than quietly misread as complete.
+    private(set) var sourceWarning: String?
+
     var selectedApp: AppEntry?
     var selectedBuild: AppcastItem?
     var searchText: String = ""
@@ -65,12 +69,17 @@ final class BuildListViewModel: @unchecked Sendable {
     func refresh() async {
         isLoading = true
         errorMessage = nil
+        sourceWarning = nil
         defer { isLoading = false }
 
         do {
-            let index = try await indexService.fetchAllIndexes()
-            let appsWithBuilds = try await indexService.fetchAllAppcasts(for: index)
+            let result = try await indexService.fetchAllIndexes()
+            let appsWithBuilds = try await indexService.fetchAllAppcasts(for: result.index)
             apps = appsWithBuilds
+
+            // Some sources loaded and some did not: the list is usable but
+            // incomplete, which is worth saying without calling it an error.
+            sourceWarning = result.partialFailureSummary
         } catch {
             errorMessage = error.localizedDescription
         }

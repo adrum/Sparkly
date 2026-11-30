@@ -18,6 +18,7 @@ enum SparklyError: LocalizedError {
     case invalidURL(String)
     case noIndexConfigured
     case noFeedsForApp(String)
+    case allIndexSourcesFailed([IndexSourceFailure])
     case unsupportedPlatform(Platform)
     case fileNotFound(URL)
     case adbNotFound
@@ -37,6 +38,11 @@ enum SparklyError: LocalizedError {
             return "Failed to parse appcast: \(error?.localizedDescription ?? "Unknown error")"
         case .noFeedsForApp(let name):
             return "\(name) lists no appcast feeds."
+        case .allIndexSourcesFailed(let failures):
+            let names = failures.map(\.displayName).joined(separator: ", ")
+            return failures.count == 1
+                ? "Could not reach \(names)."
+                : "Could not reach any index source (\(names))."
         case .simulatorNotFound(let udid):
             return "Simulator \(udid) not found"
         case .simulatorBootFailed(let udid, let error):
@@ -93,6 +99,8 @@ enum SparklyError: LocalizedError {
         switch self {
         case .indexFetchFailed, .appcastFetchFailed:
             return "Check your network connection and try again."
+        case .allIndexSourcesFailed:
+            return "Check your network connection, and that each index source in Settings is reachable from here."
         case .noIndexConfigured:
             return "Go to Settings and enter your app index URL."
         case .simulatorNotFound:

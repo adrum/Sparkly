@@ -39,39 +39,72 @@ actor AppIndexService {
         return try await fetchIndex(from: indexURL)
     }
 
-    /// Fetch and merge all configured indexes
-    func fetchAllIndexes() async throws -> AppIndex {
+    /// Fetch and merge all configured indexes.
+    ///
+    /// A source that fails is reported rather than swallowed: one unreachable
+    /// feed still lets the others load, but the caller learns which one went
+    /// missing. When *every* source fails this throws, because an empty list
+    /// and "nothing published yet" are indistinguishable otherwise — the case
+    /// that bites whenever a `.test` host is configured and you are off its
+    /// network.
+    func fetchAllIndexes() async throws -> IndexFetchResult {
         guard !indexURLs.isEmpty else {
             throw SparklyError.noIndexConfigured
         }
 
-        // Fetch all indexes in parallel
-        let indexes = await withTaskGroup(of: AppIndex?.self) { group in
+        enum Outcome: Sendable {
+            case loaded(AppIndex)
+            case failed(IndexSourceFailure)
+        }
+
+        // Fetch all indexes in parallel.
+        let outcomes = await withTaskGroup(of: Outcome.self) { group in
             for url in indexURLs {
                 group.addTask {
-                    try? await self.fetchIndex(from: url)
+                    do {
+                        return .loaded(try await self.fetchIndex(from: url))
+                    } catch {
+                        return .failed(
+                            IndexSourceFailure(url: url, message: error.localizedDescription)
+                        )
+                    }
                 }
             }
 
-            var results: [AppIndex] = []
-            for await index in group {
-                if let index {
-                    results.append(index)
-                }
+            var results: [Outcome] = []
+            for await outcome in group {
+                results.append(outcome)
             }
             return results
         }
 
-        // Merge all indexes into one
-        let mergedApps = indexes.flatMap { $0.apps }
+        let indexes = outcomes.compactMap { outcome -> AppIndex? in
+            guard case .loaded(let index) = outcome else { return nil }
+            return index
+        }
+
+        let failures = outcomes.compactMap { outcome -> IndexSourceFailure? in
+            guard case .failed(let failure) = outcome else { return nil }
+            return failure
+        }
+
+        guard !indexes.isEmpty else {
+            throw SparklyError.allIndexSourcesFailed(failures)
+        }
+
         let mergedIndex = AppIndex(
             version: indexes.first?.version ?? 1,
             title: indexes.count == 1 ? indexes.first?.title : "Combined Index",
-            apps: mergedApps
+            apps: indexes.flatMap { $0.apps }
         )
 
         cachedIndex = mergedIndex
-        return mergedIndex
+
+        return IndexFetchResult(
+            index: mergedIndex,
+            failures: failures,
+            sourceCount: indexURLs.count
+        )
     }
 
     private func fetchIndex(from url: URL) async throws -> AppIndex {

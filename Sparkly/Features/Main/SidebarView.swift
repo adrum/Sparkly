@@ -225,10 +225,30 @@ struct SidebarView: View {
             }
             .padding(.vertical, 4)
         } else if filteredApps.isEmpty {
-            Text(sidebarSearchText.isEmpty ? "No apps" : "No matches")
-                .foregroundStyle(.secondary)
-                .font(.caption)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(sidebarSearchText.isEmpty ? "No apps" : "No matches")
+                    .foregroundStyle(.secondary)
+                    .font(.caption)
+
+                // An empty list caused by an unreachable source reads exactly
+                // like one caused by nothing being published, so say which.
+                if let warning = buildListViewModel.sourceWarning {
+                    Text(warning)
+                        .foregroundStyle(.orange)
+                        .font(.caption2)
+                        .lineLimit(2)
+                }
+            }
+            .padding(.vertical, 4)
         } else {
+            if let warning = buildListViewModel.sourceWarning {
+                Label(warning, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+                    .font(.caption2)
+                    .lineLimit(2)
+                    .padding(.vertical, 2)
+            }
+
             ForEach(filteredApps) { appWithBuilds in
                 AppRow(
                     app: appWithBuilds.app,
