@@ -208,6 +208,11 @@ consume identical data:
 ```
 
 A platform entry appears only when at least one of its feeds exists.
+
+`deviceEnrollmentURL` (optional, top level) is where a tester registers an
+iPhone or iPad so ad-hoc builds can be signed for it — see "Device
+enrollment" below. Clients offer it as "Register this device"; an index
+without it simply has no such button. Absolute, like every URL here.
 `appcastURL` is the desktop-installable feed (simulator/emulator);
 `deviceAppcastURL` is the hardware feed. **Both are optional, and an entry
 needs at least one.** An ad-hoc iOS app with no simulator feed omits
@@ -219,6 +224,28 @@ its IPAs offered as simulator installs, which a simulator cannot run.
 
 Every URL in the index must be **absolute**. Unlike an enclosure inside a
 feed, these are not resolved against anything.
+
+### Device enrollment
+
+An ad-hoc or development build installs only on devices whose UDID is in its
+provisioning profile, and no app or web page can read a UDID. iOS will hand
+it over to a **Profile Service** profile, though, so `deviceEnrollmentURL`
+points at a page that serves one:
+
+1. The tester opens the URL in Safari on the device (signed in, so the device
+   is attributed to them) and installs the `.mobileconfig` it downloads.
+2. iOS posts the device's attributes — `UDID`, `PRODUCT`, `VERSION`,
+   `DEVICE_NAME` — as a signed plist to the callback URL inside the profile,
+   which must be https and is signed per tester (the installer carries no
+   cookies). Nothing stays installed on the device.
+3. The server answers with a **301** to a page Safari then shows.
+4. Optionally the server registers the UDID with the developer account
+   (App Store Connect API, `POST /v1/devices`), so the next build's
+   profile already includes it.
+
+The Sparkly web service implements this at `/devices/enroll` and publishes the
+field in the index it generates. A static site cannot receive the callback;
+it may still point the field at a Sparkly deployment.
 
 ### Who writes it
 
