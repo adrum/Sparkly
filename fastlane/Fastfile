@@ -382,3 +382,57 @@ platform :mac do
     NOTES
   end
 end
+
+# MARK: iOS directory app
+
+# The iPhone/iPad app in SparkleyiOS/, published into the apps site it reads,
+# so the installed copy finds its own updates there. Automatic signing with a
+# development export, so it installs on the devices registered to the team.
+# The team comes from SparkleyiOS/Configuration/Local.xcconfig (git-ignored;
+# copy Local.xcconfig.example).
+platform :ios do
+  desc "Build the iOS directory app and publish it to the apps site (../apps, or APPS_SITE_PATH)"
+  desc "The build number is the commit count, so each published build is higher than the last"
+  lane :publish do
+    root = File.expand_path("..", __dir__)
+    ios = File.join(root, "SparkleyiOS")
+    unless File.exist?(File.join(ios, "Configuration/Local.xcconfig"))
+      UI.user_error!("Copy SparkleyiOS/Configuration/Local.xcconfig.example to Local.xcconfig and set DEVELOPMENT_TEAM")
+    end
+    sh("xcodegen", "generate", "--spec", File.join(ios, "project.yml"), "--project", ios)
+
+    build = sh("git", "-C", root, "rev-list", "--count", "HEAD", log: false).strip
+    gym(
+      project: File.join(ios, "Sparkley.xcodeproj"),
+      scheme: "Sparkley",
+      configuration: "Release",
+      destination: "generic/platform=iOS",
+      export_method: "development",
+      output_directory: File.join(root, "build/ios"),
+      output_name: "Sparkley",
+      xcargs: "-allowProvisioningUpdates CURRENT_PROJECT_VERSION=#{build}",
+      export_xcargs: "-allowProvisioningUpdates"
+    )
+
+    ipa = lane_context[SharedValues::IPA_OUTPUT_PATH]
+    apps = ENV["APPS_SITE_PATH"] || File.expand_path("../apps", root)
+    UI.user_error!("No apps site at #{apps}") unless File.exist?(File.join(apps, "package.json"))
+
+    # The site wants a flat PNG (list icon and the OTA install image), so
+    # render the light icon from AppIcon.icon. xcrun's ictool can't export;
+    # Icon Composer's own copy can.
+    developer = sh("xcode-select", "-p", log: false).strip
+    ictool = File.expand_path("../Applications/Icon Composer.app/Contents/Executables/ictool", developer)
+    icon = File.join(root, "build/ios/icon.png")
+    sh(ictool, File.join(ios, "Sparkley/AppIcon.icon"), "--export-image", "--output-file", icon,
+       "--platform", "iOS", "--rendition", "Default", "--width", "1024", "--height", "1024", "--scale", "1")
+
+    Dir.chdir(apps) do
+      sh("npm", "run", "publish:ios", "--", ipa, "--slug", "sparkley", "--icon", icon,
+         "--description", "Browse and install these builds on iPhone and iPad.")
+    end
+    # publish-ios only writes icon.png the first time; keep it current.
+    require "fileutils"
+    FileUtils.cp(icon, File.join(apps, "public/apps/sparkley/icon.png"))
+  end
+end
