@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "title": "Example Builds",
+  "deviceEnrollmentURL": "https://builds.example.com/devices/enroll",
+  "apps": [
+    {
+      "id": "com.example.app",
+      "slug": "example-app",
+      "name": "Example App",
+      "icon": "https://builds.example.com/apps/example-app/icon.png",
+      "platform": "ios",
+      "deviceAppcastURL": "https://builds.example.com/apps/example-app/appcast-device.xml"
+    }
+  ]
+}

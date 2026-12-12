@@ -1,0 +1,20 @@
+{
+  "generated": "2026-12-12T20:31:49.174Z",
+  "apps": [
+    {
+      "slug": "example-app",
+      "platform": "ios",
+      "feeds": [
+        {
+          "kind": "ios-device",
+          "platform": "ios",
+          "url": "example-app/appcast-device.xml"
+        }
+      ],
+      "name": "Example App",
+      "description": "A sample listing. Publish a real build with npm run publish:ios.",
+      "bundle_id": "com.example.app",
+      "icon": "example-app/icon.png"
+    }
+  ]
+}

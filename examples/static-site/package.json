@@ -1,0 +1,10 @@
+{
+  "name": "sparkley-static-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "manifest": "node scripts/build-manifest.mjs public",
+    "watch": "node scripts/build-manifest.mjs public --watch",
+    "publish:ios": "node scripts/publish-ios.mjs --root public"
+  }
+}

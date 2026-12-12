@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Example App</title>
+    <link>https://builds.example.com/apps/example-app/appcast-device.xml</link>
+    <description>Ad-hoc builds of Example App for registered iPhones and iPads.</description>
+    <language>en</language>
+    <item>
+      <title>Example App 1.1.0 (12)</title>
+      <guid isPermaLink="false">example-app-ios-device-12</guid>
+      <pubDate>Fri, 11 Dec 2026 16:00:00 +0000</pubDate>
+      <sparkle:version>12</sparkle:version>
+      <sparkle:shortVersionString>1.1.0</sparkle:shortVersionString>
+      <sparkle:bundleIdentifier>com.example.app</sparkle:bundleIdentifier>
+      <sparkle:minimumSystemVersion>17.0</sparkle:minimumSystemVersion>
+      <sparkle:channel>beta</sparkle:channel>
+      <description><![CDATA[<ul><li>Try the new thing.</li></ul>]]></description>
+      <enclosure url="app/ExampleApp-1.1.0-12.ipa" length="24117248" type="application/octet-stream" />
+    </item>
+    <item>
+      <title>Example App 1.0.0 (10)</title>
+      <guid isPermaLink="false">example-app-ios-device-10</guid>
+      <pubDate>Mon, 07 Dec 2026 16:00:00 +0000</pubDate>
+      <sparkle:version>10</sparkle:version>
+      <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
+      <sparkle:bundleIdentifier>com.example.app</sparkle:bundleIdentifier>
+      <sparkle:minimumSystemVersion>17.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p>First build.</p>]]></description>
+      <enclosure url="app/ExampleApp-1.0.0-10.ipa" length="23855104" type="application/octet-stream" />
+    </item>
+  </channel>
+</rss>

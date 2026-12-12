@@ -1,0 +1,5 @@
+{
+  "name": "Example App",
+  "bundle_id": "com.example.app",
+  "description": "A sample listing. Publish a real build with npm run publish:ios."
+}

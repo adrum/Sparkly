@@ -1,0 +1,542 @@
+<!doctype html>
+<!--
+  Ad-hoc iOS builds: the list page at the root of the site.
+  Reads apps/apps.json (scripts/build-manifest.mjs), then each app's feeds live,
+  so publishing a new build only means replacing that app's appcast.
+  Self-contained: no external requests.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Builds">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f5f6f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121617" media="(prefers-color-scheme: dark)">
+<title>Builds</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f6f7;
+    --card: #ffffff;
+    --sunk: #eef0f2;
+    --line: rgba(15, 20, 25, 0.09);
+    --line-strong: rgba(15, 20, 25, 0.16);
+    --text: #12171a;
+    --soft: #3c4448;
+    --muted: #6b7478;
+    --accent: #00af97;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(0, 175, 151, 0.12);
+    --warn: #a76a00;
+    --warn-soft: rgba(244, 185, 66, 0.18);
+    --ios: #2f7de1;
+    --mac: #7a5af0;
+    --android: #2e9e4f;
+    --radius: 14px;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121617;
+      --card: #1a1f21;
+      --sunk: #15191a;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.15);
+      --text: #f4f6f7;
+      --soft: #d2d8db;
+      --muted: #8b9396;
+      --accent-soft: rgba(0, 175, 151, 0.16);
+      --warn: #f4b942;
+      --warn-soft: rgba(244, 185, 66, 0.12);
+      --ios: #5aa2f5;
+      --mac: #a08cff;
+      --android: #5cc77c;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  }
+  a { color: inherit; }
+  code { font-family: var(--mono); font-size: 0.88em; }
+  .wrap { max-width: 920px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+  header { padding-block: 36px 20px; }
+  header h1 { margin: 0; font-size: 1.75rem; letter-spacing: -0.02em; font-weight: 700; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .icon-btn { padding: 8px; flex: none; }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .icon-btn.spinning svg { animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .sparkly {
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+    padding: 14px 16px; margin-bottom: 16px;
+  }
+  .sparkly-label { color: var(--text); font-weight: 600; font-size: 13.5px; }
+  .sparkly-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .sparkly-row code {
+    flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 12.5px var(--mono);
+    color: var(--soft); background: var(--sunk); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 10px; user-select: all; -webkit-user-select: all;
+  }
+  .sparkly p { margin: 8px 0 0; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font: inherit; font-size: 13px; font-weight: 550; cursor: pointer;
+    padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line-strong); background: transparent; color: var(--soft);
+  }
+  .chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+  .search {
+    flex: 1 1 200px; min-width: 0; font: inherit; font-size: 14px;
+    padding: 7px 12px; border-radius: 10px;
+    border: 1px solid var(--line-strong); background: var(--card); color: var(--text);
+  }
+
+  .notice {
+    border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 13.5px;
+    background: var(--warn-soft); color: var(--soft);
+  }
+  .notice b { color: var(--warn); }
+
+  .apps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 48px; }
+  .app {
+    min-width: 0;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px; scroll-margin-top: 16px;
+  }
+  .app:target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .head { display: flex; gap: 14px; align-items: flex-start; }
+  .icon {
+    width: 56px; height: 56px; border-radius: 13px; flex: none; object-fit: cover;
+    background: var(--sunk); border: 1px solid var(--line);
+    display: grid; place-items: center; font-weight: 700; font-size: 22px; color: var(--muted);
+  }
+  .title { flex: 1; min-width: 0; }
+  .title h2 { margin: 0; font-size: 1.12rem; letter-spacing: -0.01em; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .title h2 a { text-decoration: none; }
+  .title .desc { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+  .meta { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 13px; }
+  .meta strong { color: var(--text); font-weight: 600; }
+
+  .badge {
+    font-size: 11px; font-weight: 650; letter-spacing: 0.02em; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 6px; border: 1px solid currentColor; line-height: 1.4;
+  }
+  .badge.ios { color: var(--ios); }
+  .badge.macos { color: var(--mac); }
+  .badge.android { color: var(--android); }
+  .badge.channel { color: var(--warn); }
+  .badge.kind { color: var(--muted); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px; text-decoration: none; cursor: pointer;
+    font: inherit; font-size: 14px; font-weight: 600;
+    padding: 8px 14px; border-radius: 10px;
+    border: 1px solid var(--line-strong); background: transparent; color: var(--text);
+  }
+  .btn:hover { background: var(--sunk); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { filter: brightness(1.06); background: var(--accent); }
+  .btn svg { width: 16px; height: 16px; }
+  .btn.small { font-size: 12.5px; padding: 4px 10px; border-radius: 8px; font-weight: 550; }
+
+  details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+  summary { cursor: pointer; color: var(--soft); font-size: 13.5px; font-weight: 600; }
+  .notes { color: var(--soft); font-size: 14px; }
+  .notes h1, .notes h2, .notes h3 { font-size: 14px; margin: 10px 0 4px; }
+  .notes ul { padding-left: 20px; margin: 6px 0; }
+  .notes p { margin: 6px 0; }
+
+  .builds { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13.5px; }
+  .builds-scroll { overflow-x: auto; }
+  .builds th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .builds td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; white-space: nowrap; }
+  .builds tr:last-child td { border-bottom: 0; }
+  .builds td.notes-cell { white-space: normal; min-width: 220px; }
+  .builds .row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+  /* Phones: one stacked block per build instead of a wide table row. */
+  @media (max-width: 640px) {
+    .builds thead { display: none; }
+    .builds, .builds tbody { display: block; }
+    .builds tr {
+      display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: baseline;
+      gap: 6px 12px; padding: 10px 0; border-bottom: 1px solid var(--line);
+    }
+    .builds tr:last-child { border-bottom: 0; }
+    .builds td { padding: 0; border: 0; }
+    .builds td.notes-cell { grid-column: 1 / -1; min-width: 0; }
+    .builds td.notes-cell:empty { display: none; }
+    .builds td:last-child { grid-column: 1 / -1; }
+    .builds .row-actions { justify-content: flex-start; }
+  }
+
+  .feedline { margin-top: 12px; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .feedline a { color: var(--muted); }
+  .error { color: var(--warn); font-size: 13px; margin-top: 10px; }
+  .empty { color: var(--muted); text-align: center; padding: 48px 0; }
+  footer { color: var(--muted); font-size: 12.5px; padding-bottom: 32px; }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div>
+  <h1>Builds</h1>
+  <p>Internal debug builds: ad-hoc iOS and Mac apps.</p>
+  </div>
+  <button class="btn icon-btn" id="refresh" type="button" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6"/><path d="M16.5 3.5v3.6h-3.6"/></svg></button>
+</header>
+
+<main class="wrap">
+  <div class="toolbar">
+    <div class="chips" id="chips" role="group" aria-label="Platform"></div>
+    <input class="search" id="search" type="search" placeholder="Search apps" aria-label="Search apps">
+  </div>
+  <div id="notices"></div>
+  <div class="apps" id="apps"><p class="empty">Loading…</p></div>
+</main>
+
+<footer class="wrap">
+  <div class="sparkly" id="sparkly" hidden>
+    <div class="sparkly-label">Sparkly source</div>
+    <div class="sparkly-row"><code id="sparkly-url"></code><button class="btn small" id="copy-sparkly" type="button">Copy</button></div>
+    <p>Add this URL as an index source in Sparkly's settings to get these apps there.</p>
+  </div>
+  <p id="footer"></p>
+</footer>
+
+<script>
+(() => {
+  const SPARKLE_NS = "http://www.andymatuschak.org/xml-namespaces/sparkle";
+  const MANIFEST = "apps/apps.json";
+  const PLATFORMS = { ios: "iOS", macos: "Mac", android: "Android" };
+  const KINDS = {
+    "mac": { label: "Mac", platform: "macos" },
+    "ios-device": { label: "Device", platform: "ios", installable: true },
+    "ios-simulator": { label: "Simulator", platform: "ios" },
+    "android-device": { label: "Device", platform: "android", installable: true },
+    "android-emulator": { label: "Emulator", platform: "android" },
+    "android-bundle": { label: "Bundle", platform: "android" },
+  };
+
+  const ua = navigator.userAgent;
+  const isIOSDevice = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/.test(ua);
+  const secure = location.protocol === "https:";
+
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function sparkle(el, name) {
+    return el.getElementsByTagNameNS(SPARKLE_NS, name)[0]?.textContent.trim() || "";
+  }
+  function child(el, name) {
+    for (const node of el.children) if (node.localName === name && !node.namespaceURI) return node;
+    return null;
+  }
+
+  // One Sparkle 2 appcast → items, newest first: numeric sparkle:version
+  // descending, pubDate only as a tiebreak (Sparkley's ordering rule).
+  function parseFeed(xml, feedUrl) {
+    const doc = new DOMParser().parseFromString(xml, "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) throw new Error("not valid XML");
+    const channel = doc.getElementsByTagName("channel")[0];
+    if (!channel) throw new Error("no <channel>");
+    const items = [];
+    for (const item of channel.getElementsByTagName("item")) {
+      const enclosure = child(item, "enclosure");
+      if (!enclosure?.getAttribute("url")) continue;
+      const build = enclosure.getAttributeNS(SPARKLE_NS, "version") || sparkle(item, "version");
+      const notesLink = sparkle(item, "releaseNotesLink");
+      const pub = child(item, "pubDate")?.textContent.trim();
+      items.push({
+        title: child(item, "title")?.textContent.trim() || "",
+        build,
+        version: enclosure.getAttributeNS(SPARKLE_NS, "shortVersionString") || sparkle(item, "shortVersionString") || build,
+        date: pub ? new Date(pub) : null,
+        url: new URL(enclosure.getAttribute("url"), feedUrl).href,
+        length: Number(enclosure.getAttribute("length")) || 0,
+        minOS: sparkle(item, "minimumSystemVersion"),
+        hardware: sparkle(item, "hardwareRequirements"),
+        channel: sparkle(item, "channel"),
+        bundleId: sparkle(item, "bundleIdentifier"),
+        notes: child(item, "description")?.textContent.trim() || "",
+        notesLink: notesLink ? new URL(notesLink, feedUrl).href : "",
+      });
+    }
+    const num = (v) => (v === "" || isNaN(Number(v)) ? -Infinity : Number(v));
+    items.sort((a, b) => num(b.build) - num(a.build) || (b.date || 0) - (a.date || 0));
+    return { title: child(channel, "title")?.textContent.trim() || "", items };
+  }
+
+  // Publishers ship a manifest beside each .ipa with the same basename
+  // (Sparkley: Sparkly generates them; a static host can't, so they're files).
+  function manifestUrl(ipaUrl) {
+    return ipaUrl.replace(/\.ipa(\?.*)?$/i, ".plist");
+  }
+  function itms(ipaUrl) {
+    return "itms-services://?action=download-manifest&url=" + encodeURIComponent(manifestUrl(ipaUrl));
+  }
+
+  const size = (n) => !n ? "" : n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.ceil(n / 1e3) + " KB";
+  const fmtTime = (d) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const fmtDate = (d) => d && !isNaN(d) ? `${d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}, ${fmtTime(d)}` : "";
+  const ago = (d) => {
+    if (!d || isNaN(d)) return "";
+    // Calendar days, so a build from 11 PM yesterday reads "yesterday", not "today".
+    const startOfDay = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+    const days = Math.round((startOfDay(new Date()) - startOfDay(d)) / 864e5);
+    return days <= 0 ? `today, ${fmtTime(d)}` : days === 1 ? `yesterday, ${fmtTime(d)}` : days < 30 ? `${days} days ago, ${fmtTime(d)}` : fmtDate(d);
+  };
+  const osName = (platform) => ({ ios: "iOS", macos: "macOS", android: "Android" }[platform] || "");
+
+  const icons = {
+    download: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"/></svg>',
+    install: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="10" height="16" rx="2.5"/><path d="M10 6v6m0 0-2.5-2.5M10 12l2.5-2.5"/></svg>',
+  };
+
+  // What a build's main button does, by feed kind and the viewer's device.
+  function buildActions(kind, item, small) {
+    const cls = small ? "btn small" : "btn";
+    const out = [];
+    if (kind === "ios-device") {
+      if (isIOSDevice) out.push(`<a class="${cls} primary" href="${esc(itms(item.url))}">${small ? "" : icons.install}Install</a>`);
+      out.push(`<a class="${cls}" href="${esc(item.url)}" download>${small ? "" : icons.download}IPA</a>`);
+    } else if (kind === "android-device") {
+      out.push(`<a class="${cls}${isAndroid ? " primary" : ""}" href="${esc(item.url)}" download>${small ? "" : icons.download}${isAndroid ? "Install APK" : "APK"}</a>`);
+    } else {
+      const ext = (item.url.match(/\.([a-z.]+?)(\?|$)/i)?.[1] || "file").replace(/^app\./, "");
+      out.push(`<a class="${cls}" href="${esc(item.url)}" download>${small ? "" : icons.download}${esc(ext.toUpperCase())}</a>`);
+    }
+    return out.join("");
+  }
+
+  function renderFeed(app, feed) {
+    const kind = KINDS[feed.kind] || { label: feed.kind };
+    if (feed.error) return `<p class="error">Couldn't read <code>${esc(feed.url)}</code>: ${esc(feed.error)}</p>`;
+    const [latest, ...older] = feed.items;
+    if (!latest) return `<p class="error"><code>${esc(feed.url)}</code> has no builds yet.</p>`;
+    const multi = app.feeds.length > 1;
+
+    const meta = [
+      `<span><strong>${esc(latest.version)}</strong>${latest.build && latest.build !== latest.version ? ` (${esc(latest.build)})` : ""}</span>`,
+      latest.date ? `<span title="${esc(latest.date.toString())}">${esc(ago(latest.date))}</span>` : "",
+      latest.minOS ? `<span>${esc(osName(app.platform) || "OS")} ${esc(latest.minOS)}+</span>` : "",
+      latest.hardware ? `<span>${esc(latest.hardware.replace(/,/g, " / "))}</span>` : "",
+      latest.length ? `<span>${esc(size(latest.length))}</span>` : "",
+    ].filter(Boolean).join("");
+
+    let primary = "";
+    if (feed.kind === "mac" && app.installer) {
+      primary = `<a class="btn primary" href="${esc(app.installer)}" download>${icons.download}Download for Mac</a>` + buildActions(feed.kind, latest);
+    } else if (feed.kind === "mac") {
+      primary = buildActions(feed.kind, latest).replace('class="btn"', 'class="btn primary"');
+    } else {
+      primary = buildActions(feed.kind, latest);
+    }
+
+    const allBuilds = feed.items.length > 1 ? `
+      <details>
+        <summary>All builds (${feed.items.length})</summary>
+        <div class="builds-scroll"><table class="builds">
+          <thead><tr><th>Version</th><th>Build</th><th>Date</th><th>Notes</th><th></th></tr></thead>
+          <tbody>${feed.items.map((item) => `
+            <tr>
+              <td>${esc(item.version)} ${item.channel ? `<span class="badge channel">${esc(item.channel)}</span>` : ""}</td>
+              <td><code>${esc(item.build)}</code></td>
+              <td>${esc(fmtDate(item.date))}</td>
+              <td class="notes-cell notes">${item.notes ? stripNotes(item.notes) : item.notesLink ? `<a href="${esc(item.notesLink)}">Release notes</a>` : ""}</td>
+              <td><div class="row-actions">${buildActions(feed.kind, item, true)}</div></td>
+            </tr>`).join("")}
+          </tbody>
+        </table></div>
+      </details>` : "";
+
+    const notes = latest.notes
+      ? `<details${feed.items.length > 1 ? "" : " open"}><summary>What's new in ${esc(latest.version)}</summary><div class="notes">${sanitize(latest.notes)}</div></details>`
+      : latest.notesLink ? `<p class="feedline"><a href="${esc(latest.notesLink)}">Release notes for ${esc(latest.version)}</a></p>` : "";
+
+    return `
+      <div class="feed">
+        ${multi ? `<div class="meta"><span class="badge kind">${esc(kind.label)}</span></div>` : ""}
+        <div class="meta">${meta}${latest.channel ? `<span class="badge channel">${esc(latest.channel)}</span>` : ""}</div>
+        <div class="actions">${primary}</div>
+        ${notes}
+        ${allBuilds}
+      </div>`;
+  }
+
+  // Release notes come from our own publishers, but they're still HTML from a
+  // file: drop scripts, handlers and active URLs before rendering.
+  function sanitize(html) {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = html;
+    tpl.content.querySelectorAll("script,style,iframe,object,embed,link,meta,form").forEach((n) => n.remove());
+    tpl.content.querySelectorAll("*").forEach((el) => {
+      for (const attr of [...el.attributes]) {
+        const name = attr.name.toLowerCase();
+        if (name.startsWith("on") || ((name === "href" || name === "src") && /^\s*(javascript|data):/i.test(attr.value))) el.removeAttribute(attr.name);
+      }
+    });
+    return tpl.innerHTML;
+  }
+  function stripNotes(html) {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = html;
+    tpl.content.querySelectorAll("h1,h2,h3").forEach((n) => n.remove());
+    const text = tpl.content.textContent.replace(/\s+/g, " ").trim();
+    return esc(text.length > 140 ? text.slice(0, 137) + "…" : text);
+  }
+
+  function renderApp(app) {
+    const name = app.name || app.feedTitle || app.slug;
+    const icon = app.icon
+      ? `<img class="icon" src="${esc("apps/" + app.icon)}" alt="" loading="lazy">`
+      : `<div class="icon" aria-hidden="true">${esc(name[0]?.toUpperCase() || "?")}</div>`;
+    const feedLinks = app.feeds.map((f) => `<a href="${esc(f.href)}">${esc(f.url.split("/").pop())}</a>`).join("");
+    return `
+      <article class="app" id="${esc(app.slug)}" data-platform="${esc(app.platform)}">
+        <div class="head">
+          ${icon}
+          <div class="title">
+            <h2><a href="#${esc(app.slug)}">${esc(name)}</a><span class="badge ${esc(app.platform)}">${esc(PLATFORMS[app.platform] || app.platform)}</span></h2>
+            ${app.description ? `<p class="desc">${esc(app.description)}</p>` : ""}
+          </div>
+        </div>
+        ${app.feeds.map((feed) => renderFeed(app, feed)).join("")}
+        <div class="feedline">
+          ${app.page ? `<a href="${esc("apps/" + app.page)}">Details page</a>` : ""}
+          <span>Feed: ${feedLinks}</span>
+          ${app.bundle_id || app.bundleId ? `<span><code>${esc(app.bundle_id || app.bundleId)}</code></span>` : ""}
+        </div>
+      </article>`;
+  }
+
+  let apps = [];
+  let filter = "all";
+  let query = "";
+
+  function render() {
+    const list = $("#apps");
+    const shown = apps.filter((app) =>
+      (filter === "all" || app.platform === filter) &&
+      (!query || [app.name, app.feedTitle, app.slug, app.description, app.bundle_id, app.bundleId].join(" ").toLowerCase().includes(query)));
+    list.innerHTML = shown.length ? shown.map(renderApp).join("") : `<p class="empty">${apps.length ? "No apps match." : "No apps published yet."}</p>`;
+    if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  }
+
+  function renderChips() {
+    const present = [...new Set(apps.map((a) => a.platform))].filter((p) => PLATFORMS[p]);
+    const chips = [["all", "All"], ...present.map((p) => [p, PLATFORMS[p]])];
+    $("#chips").innerHTML = present.length > 1
+      ? chips.map(([key, label]) => `<button class="chip" type="button" data-filter="${key}" aria-pressed="${key === filter}">${label}</button>`).join("")
+      : "";
+  }
+
+  function renderNotices() {
+    const notes = [];
+    const hasIOSDevice = apps.some((a) => a.feeds.some((f) => f.kind === "ios-device"));
+    if (hasIOSDevice && isIOSDevice && !secure) {
+      notes.push("<b>Install won't work here.</b> iOS only installs over HTTPS, and this page was opened over plain HTTP. Download the IPA instead, or open the page from its HTTPS address.");
+    } else if (hasIOSDevice && !isIOSDevice) {
+      notes.push("<b>iPhone or iPad apps</b> install from Safari on the device. Open this page there (an app's name links straight to it). The device's UDID must be in the build's ad-hoc profile.");
+    }
+    $("#notices").innerHTML = notes.map((n) => `<div class="notice">${n}</div>`).join("");
+  }
+
+  async function load() {
+    const manifestUrl = new URL(MANIFEST, location.href);
+    const res = await fetch(manifestUrl, { cache: "no-cache" });
+    if (!res.ok) throw new Error(`${MANIFEST}: HTTP ${res.status}`);
+    const manifest = await res.json();
+    apps = manifest.apps || [];
+
+    await Promise.all(apps.flatMap((app) => app.feeds.map(async (feed) => {
+      feed.href = new URL(feed.url, manifestUrl).href;
+      try {
+        const r = await fetch(feed.href, { cache: "no-cache" });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const parsed = parseFeed(await r.text(), feed.href);
+        feed.items = parsed.items;
+        app.feedTitle ||= parsed.title.replace(/\s+[—–-]\s+.*$/, "");
+        app.bundleId ||= parsed.items.find((i) => i.bundleId)?.bundleId;
+        app.latest = Math.max(app.latest || 0, +(parsed.items[0]?.date || 0));
+      } catch (error) {
+        feed.error = error.message;
+        feed.items = [];
+      }
+    })));
+    apps.forEach((app) => { if (app.installer) app.installer = new URL(app.installer, manifestUrl).href; });
+
+    // Explicit order first, then most recently published.
+    apps.sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || (b.latest || 0) - (a.latest || 0));
+
+    // Default to the viewer's own platform when there's something for it.
+    const own = isIOSDevice ? "ios" : isAndroid ? "android" : null;
+    if (own && apps.some((a) => a.platform === own) && apps.some((a) => a.platform !== own)) filter = own;
+
+    renderChips();
+    renderNotices();
+    render();
+    if (manifest.generated) $("#footer").textContent = `Index updated ${new Date(manifest.generated).toLocaleString()}.`;
+  }
+
+  $("#chips").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-filter]");
+    if (!btn) return;
+    filter = btn.dataset.filter;
+    renderChips();
+    render();
+  });
+  $("#search").addEventListener("input", (e) => { query = e.target.value.trim().toLowerCase(); render(); });
+
+  // No browser chrome in the home-screen app, so the page brings its own reload.
+  $("#refresh").addEventListener("click", (e) => {
+    e.currentTarget.classList.add("spinning");
+    location.reload();
+  });
+
+  // Sparkly index (scripts/build-manifest.mjs writes it when given --base-url).
+  const sparklyUrl = new URL("sparkley-index.json", location.href).href;
+  fetch(sparklyUrl, { method: "HEAD", cache: "no-cache" }).then((res) => {
+    if (!res.ok) return;
+    $("#sparkly-url").textContent = sparklyUrl;
+    $("#sparkly").hidden = false;
+  }).catch(() => {});
+  $("#copy-sparkly").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    try {
+      await navigator.clipboard.writeText(sparklyUrl);
+      btn.textContent = "Copied";
+    } catch {
+      // Clipboard blocked: select the URL so a long-press or Cmd-C copies it.
+      getSelection().selectAllChildren($("#sparkly-url"));
+      btn.textContent = "Selected";
+    }
+    setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+  });
+
+  load().catch((error) => {
+    $("#apps").innerHTML = `<p class="empty">Couldn't load the app list: ${esc(error.message)}</p>`;
+  });
+})();
+</script>
+</body>
+</html>
