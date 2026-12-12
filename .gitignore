@@ -45,3 +45,16 @@ Package.resolved
 *.zip
 *.dmg
 *.pkg
+
+# Apple developer account details: keep them out of the repository.
+# Team IDs live in Local.xcconfig (ignored above); these cover the rest.
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+AuthKey_*.p8
+fastlane/.env*
+
+# iOS app: XcodeGen generates the project from SparkleyiOS/project.yml
+SparkleyiOS/Sparkley.xcodeproj/
