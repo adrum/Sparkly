@@ -1,0 +1,100 @@
+import Foundation
+import SparkleyUpdater
+import Testing
+@testable import Sparkley
+
+private let iOS17 = OperatingSystemVersion(majorVersion: 17, minorVersion: 4, patchVersion: 0)
+
+private func build(_ ipa: String, minimum: String? = nil) throws -> SparkleyUpdate {
+    let xml = """
+    <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel>
+      <item>
+        <sparkle:version>7</sparkle:version>
+        \(minimum.map { "<sparkle:minimumSystemVersion>\($0)</sparkle:minimumSystemVersion>" } ?? "")
+        <enclosure url="\(ipa)" length="2048" />
+      </item>
+    </channel></rss>
+    """
+    let feed = try AppcastFeed.parse(Data(xml.utf8), feedURL: URL(string: "https://apps.example.com/apps/demo/appcast-device.xml")!)
+    return try #require(feed.updates.first)
+}
+
+@Test func decodesTheAppsSiteIndexAndSkipsUnknownEntries() throws {
+    let json = """
+    {
+      "version": 1,
+      "title": "Builds",
+      "apps": [
+        { "id": "com.example.scout", "slug": "scout", "name": "Scout",
+          "icon": "https://apps.example.com/apps/scout/icon.png", "platform": "ios",
+          "deviceAppcastURL": "https://apps.example.com/apps/scout/appcast-device.xml" },
+        { "id": "com.example.sim", "name": "Sim Only", "icon": null, "platform": "ios",
+          "appcastURL": "https://apps.example.com/apps/sim/appcast.xml" },
+        { "id": "com.example.tv", "name": "TV", "platform": "tvos",
+          "deviceAppcastURL": "https://apps.example.com/apps/tv/appcast-device.xml" },
+        { "name": "Broken" }
+      ]
+    }
+    """
+
+    let index = try JSONDecoder().decode(DirectoryIndex.self, from: Data(json.utf8))
+
+    #expect(index.title == "Builds")
+    #expect(index.deviceEnrollmentURL == nil)
+    #expect(index.apps.count == 3)
+    #expect(index.apps.filter(\.isInstallableOnDevice).map(\.id) == ["com.example.scout"])
+}
+
+@Test func readsTheDeviceEnrollmentURLOnlyWhenItIsHTTPS() throws {
+    func decode(_ value: String) throws -> URL? {
+        let json = #"{ "version": 1, "deviceEnrollmentURL": "\#(value)", "apps": [] }"#
+        return try JSONDecoder().decode(DirectoryIndex.self, from: Data(json.utf8)).deviceEnrollmentURL
+    }
+
+    #expect(try decode("https://builds.example.com/devices/enroll")?.absoluteString == "https://builds.example.com/devices/enroll")
+    #expect(try decode("http://builds.example.com/devices/enroll") == nil)
+}
+
+@Test func installURLPointsAtTheSiblingManifest() throws {
+    let url = try Installer.installURL(for: build("app/Demo-1.0-7.ipa"), systemVersion: iOS17).get()
+
+    #expect(url.absoluteString == "itms-services://?action=download-manifest&url=https%3A%2F%2Fapps.example.com%2Fapps%2Fdemo%2Fapp%2FDemo-1.0-7.plist")
+}
+
+@Test func refusesAPlainHTTPManifest() throws {
+    let result = Installer.installURL(for: try build("http://insecure.example.com/Demo.ipa"), systemVersion: iOS17)
+
+    guard case .failure(.insecureManifest) = result else {
+        Issue.record("expected an insecure-manifest failure, got \(result)")
+        return
+    }
+}
+
+@Test func refusesABuildForANewerOS() throws {
+    let result = Installer.installURL(for: try build("app/Demo.ipa", minimum: "26.0"), systemVersion: iOS17)
+
+    #expect(result == .failure(.requiresNewerOS("26.0")))
+}
+
+@Test func comparesMinimumSystemVersions() {
+    #expect(Installer.supports("17.0", on: iOS17))
+    #expect(Installer.supports("17.4", on: iOS17))
+    #expect(Installer.supports("17", on: iOS17))
+    #expect(!Installer.supports("17.4.1", on: iOS17))
+    #expect(!Installer.supports("18.0", on: iOS17))
+}
+
+@MainActor
+@Test func addingASiteRootLooksForItsIndex() throws {
+    let defaults = try #require(UserDefaults(suiteName: "SparkleyTests-\(UUID().uuidString)"))
+    let store = DirectoryStore(defaults: defaults)
+
+    #expect(store.sources.isEmpty)
+    #expect(store.addSource("builds.example.com"))
+    #expect(store.sources.map(\.absoluteString) == ["https://builds.example.com/sparkley-index.json"])
+    #expect(!store.addSource("https://builds.example.com/sparkley-index.json"))
+
+    // Removing the last one leaves none: nothing is bundled to fall back on.
+    store.removeSources(at: [0])
+    #expect(store.sources.isEmpty)
+}
