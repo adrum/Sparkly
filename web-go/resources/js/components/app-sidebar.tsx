@@ -1,0 +1,176 @@
+import { Link, usePage } from '@inertiajs/react';
+import { Button } from '@mantine/core';
+import {
+  IconApps,
+  IconBrandGithub,
+  IconDeviceMobile,
+  IconFileCode,
+  IconHistory,
+  IconPackages,
+  IconX,
+} from '@tabler/icons-react';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { cn } from '@/lib/utils';
+import { dashboard } from '@/routes';
+import { index as adminApps } from '@/routes/admin/apps';
+import { index as adminDevices } from '@/routes/admin/devices';
+import { show as adminIndexFeed } from '@/routes/admin/index-feed';
+import { index as adminInstalls } from '@/routes/admin/installs';
+import { index as catalogIndex } from '@/routes/catalog';
+import type { NavItem } from '@/types';
+import AppLogo from './app-logo';
+import { NavUser } from './nav-user';
+import SidebarMenuButton from './sidebar-menu-button';
+
+const mainNavItems: NavItem[] = [
+  {
+    title: 'Builds',
+    href: catalogIndex(),
+    icon: IconApps,
+  },
+];
+
+/** Only shown to admins; the routes behind these are guarded server-side too. */
+const adminNavItems: NavItem[] = [
+  { title: 'Apps', href: adminApps(), icon: IconPackages },
+  { title: 'Devices', href: adminDevices(), icon: IconDeviceMobile },
+  { title: 'Installs', href: adminInstalls(), icon: IconHistory },
+  { title: 'Index', href: adminIndexFeed(), icon: IconFileCode },
+];
+
+const footerNavItems: NavItem[] = [
+  {
+    title: 'Repository',
+    href: 'https://github.com/adrum/Sparkley',
+    icon: IconBrandGithub,
+  },
+];
+
+const SidebarGroupLabel = ({ children }: { children: React.ReactNode }) => (
+  <div
+    className={cn(
+      'flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0',
+    )}
+  >
+    {children}
+  </div>
+);
+
+export function AppSidebar({
+  collapsed,
+  className,
+  toggle,
+}: {
+  collapsed: boolean;
+  className?: string;
+  toggle: () => void;
+}) {
+  const pathname = window.location.pathname;
+  const isMobile = useIsMobile();
+  const { auth } = usePage().props;
+  const isAdmin = auth.user?.user_type === 'admin';
+  const navGroups = [
+    { label: 'Platform', items: mainNavItems },
+    ...(isAdmin ? [{ label: 'Admin', items: adminNavItems }] : []),
+  ];
+
+  return (
+    <div
+      data-collapsible={collapsed ? 'icon' : ''}
+      className={cn(
+        'flex h-full flex-col bg-sidebar text-sidebar-foreground',
+        collapsed && 'items-center',
+        className,
+      )}
+    >
+      <div
+        className={cn(
+          'flex items-center justify-center px-4 pt-4',
+          collapsed ? 'mb-2 px-1.5' : 'pb-4',
+        )}
+      >
+        <SidebarMenuButton
+          // @ts-expect-error - Mantine polymorphic types require `component` to also be `string`
+          component={Link}
+          href={dashboard()}
+          prefetch
+          icon={<AppLogo showName={!collapsed} />}
+          iconOnly={collapsed}
+          className="h-12! flex-1"
+        />
+        {isMobile && (
+          <Button
+            onClick={toggle}
+            variant="icon"
+            className="bg-transparent! p-0! px-2! hover:bg-muted!"
+            aria-label="Close sidebar"
+          >
+            <IconX size={24} color="var(--sidebar-foreground)" />
+          </Button>
+        )}
+      </div>
+      <div
+        id="main-nav"
+        className={cn(
+          'flex flex-1 flex-col gap-y-2',
+          collapsed ? 'items-center' : 'items-stretch justify-start px-4',
+        )}
+      >
+        {navGroups.map((group) => (
+          <div key={group.label} className="flex flex-col gap-y-2">
+            {!collapsed && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
+            {group.items.map((item) => {
+              const url =
+                typeof item.href === 'string' ? item.href : item.href.url;
+
+              return (
+                <SidebarMenuButton
+                  key={item.title}
+                  href={item.href}
+                  tooltip={item.title}
+                  size="sm"
+                  className={cn('font-medium!')}
+                  isActive={pathname === url || pathname.startsWith(`${url}/`)}
+                  icon={item.icon && <item.icon size={16} />}
+                  iconOnly={collapsed}
+                >
+                  {item.title}
+                </SidebarMenuButton>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <div id="footer-nav">
+        <div
+          className={cn(
+            'mb-2 flex flex-1 flex-col gap-y-2',
+            collapsed ? 'items-center' : 'items-stretch justify-start px-6',
+          )}
+        >
+          {footerNavItems.map((item) => (
+            <SidebarMenuButton
+              key={item.title}
+              href={typeof item.href === 'string' ? item.href : item.href.url}
+              component="a"
+              className={cn('font-light!')}
+              tooltip={item.title}
+              icon={item.icon && <item.icon size={20} />}
+              iconOnly={collapsed}
+              styles={{
+                root: {
+                  color: 'var(--muted-foreground)',
+                },
+              }}
+            >
+              {item.title}
+            </SidebarMenuButton>
+          ))}
+        </div>
+        <div className="flex flex-1 flex-col items-stretch justify-start p-4">
+          <NavUser />
+        </div>
+      </div>
+    </div>
+  );
+}
