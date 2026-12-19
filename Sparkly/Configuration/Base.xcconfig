@@ -1,6 +1,9 @@
 // Base configuration for Sparkly
 // This file is checked into version control
 
+// The bundle id; Local.xcconfig overrides it with your own.
+SPARKLY_BUNDLE_ID = com.example.Sparkly
+
 // Include local overrides if they exist (for team ID, signing, etc.)
 #include? "Local.xcconfig"
 

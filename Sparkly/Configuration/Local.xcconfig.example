@@ -1,6 +1,9 @@
 // Local configuration overrides (NOT checked into version control)
 // Copy this file to Local.xcconfig and fill in your values
 
+// The bundle id you ship the app under (Sparkle updates are tied to it)
+SPARKLY_BUNDLE_ID = com.example.Sparkly
+
 // Your Apple Developer Team ID
 // Find at: https://developer.apple.com/account -> Membership -> Team ID
 DEVELOPMENT_TEAM = XXXXXXXXXX
