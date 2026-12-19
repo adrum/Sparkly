@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+node_modules
+public/build
+public/hot
+storage/logs/*
+storage/framework/*
+storage/app/*
+bootstrap/ssr
+*.sock
+.github
+.agents
+tests
