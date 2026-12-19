@@ -584,8 +584,9 @@ def adhoc_pull_apps(site, stage)
     small = files.fetch("entries", []).reject { |entry| entry["isDir"] }.map { |entry| entry["name"] }
     small.select! { |file| file.end_with?(".xml", ".json", ".png", ".webp", ".html") }
     connection = site.split(":", 2).first
-    paths = small.map { |file| "#{connection}:#{files['path']}/#{file}" }
-    sh(butlerfs, "cp", *paths, local) unless paths.empty?
+    # One file per copy: butlerfs cp from a bucket with several sources
+    # copies only some of them (it reports "directory not found")...
+    small.each { |file| sh(butlerfs, "cp", "#{connection}:#{files['path']}/#{file}", local, log: false) }
   end
 end
 
