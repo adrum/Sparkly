@@ -1,6 +1,7 @@
 package models
 
 import (
+	"go.laravel.com/model"
 	"slices"
 	"time"
 
@@ -9,6 +10,8 @@ import (
 
 // App is one app published to the build disk: one row per bucket prefix.
 type App struct {
+	model.Model
+
 	ID           int64              `json:"id"`
 	Slug         string             `json:"slug"`
 	Name         string             `json:"name"`

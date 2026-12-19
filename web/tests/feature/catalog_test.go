@@ -35,7 +35,7 @@ func TestTestersSeeOnlyVisibleApps(t *testing.T) {
 	client := tests.New(t)
 	tester := client.Create(factories.User)
 	visible := client.Create(factories.App, func(a *models.App) { a.Name = "Visible" })
-	client.Create(factories.Feed.For("app", visible))
+	client.Create(factories.Feed.For(visible, "app"))
 	client.Create(factories.App.State(factories.Hidden), func(a *models.App) { a.Name = "Hidden" })
 
 	client.ActingAs(&tester).Get("/apps").AssertOK().
@@ -56,7 +56,7 @@ func TestAnAppPageListsItsBuildsNewestFirst(t *testing.T) {
 	client := tests.New(t)
 	tester := client.Create(factories.User)
 	build := buildIn(t, client, models.IOSDevice)
-	client.Create(factories.Build.For("feed", models.AppFeed{ID: build.AppFeedID}), func(b *models.Build) {
+	client.Create(factories.Build.For(models.AppFeed{ID: build.AppFeedID}, "feed"), func(b *models.Build) {
 		b.AppID = build.AppID
 		b.Version = "99999"
 		b.VersionSort = new(int64(99999))
@@ -219,7 +219,7 @@ func TestTheCatalogMarksWatchedApps(t *testing.T) {
 	client := tests.New(t)
 	tester := client.Create(factories.User)
 	app := client.Create(factories.App)
-	client.Create(factories.Feed.For("app", app))
+	client.Create(factories.Feed.For(app, "app"))
 	watch(t, client, tester, app)
 
 	client.ActingAs(&tester).Get("/apps").AssertOK().AssertProp("apps.0.isWatched", true)

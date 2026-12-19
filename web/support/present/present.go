@@ -214,7 +214,7 @@ func DeviceOf(device models.Device, withOwner bool) Device {
 		Name:                   device.Name,
 		Platform:               device.Platform,
 		UDID:                   device.UDID,
-		Model:                  device.Model,
+		Model:                  device.DeviceModel,
 		OSVersion:              device.OSVersion,
 		LastSeenAt:             timestamp(device.LastSeenAt),
 		HasPushSubscription:    len(device.PushSubscriptions) > 0,

@@ -165,7 +165,7 @@ func EnrollDevice(ctx context.Context, user models.User, attributes DeviceAttrib
 	device.EnrolledAt = &now
 	device.LastSeenAt = &now
 	if attributes.Product != "" {
-		device.Model = &attributes.Product
+		device.DeviceModel = &attributes.Product
 	}
 	// VERSION is the OS build (23A341), the only version iOS reports here...
 	if attributes.Version != "" {

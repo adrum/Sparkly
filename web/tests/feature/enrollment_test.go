@@ -125,7 +125,7 @@ func TestEnrollmentRecordsTheDeviceAndRedirectsSafari(t *testing.T) {
 	res.AssertMovedPermanently().AssertRedirectContains("/devices/enroll/done/" + itoa(device.ID))
 
 	if device.UserID != user.ID || *device.UDID != strings.ToLower(enrollUDID) || device.Name != "Ana’s iPhone" ||
-		*device.Model != "iPhone17,1" || *device.OSVersion != "23A341" || device.EnrolledAt == nil {
+		*device.DeviceModel != "iPhone17,1" || *device.OSVersion != "23A341" || device.EnrolledAt == nil {
 		t.Errorf("device: %+v", device)
 	}
 }
@@ -133,7 +133,7 @@ func TestEnrollmentRecordsTheDeviceAndRedirectsSafari(t *testing.T) {
 func TestEnrollingAgainUpdatesTheDeviceInPlace(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
-	existing := client.Create(factories.Device.For("user", user), func(d *models.Device) {
+	existing := client.Create(factories.Device.For(user, "user"), func(d *models.Device) {
 		d.Name = "Work phone"
 		d.UDID = new(strings.ToUpper(enrollUDID))
 	})
@@ -181,7 +181,7 @@ func TestACallbackWithoutAValidUDIDIsRejected(t *testing.T) {
 func TestTheDonePageIsOnlyForTheDevicesOwner(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
-	device := client.Create(factories.Device.For("user", user))
+	device := client.Create(factories.Device.For(user, "user"))
 	stranger := client.Create(factories.User)
 
 	client.ActingAs(&user).Get("/devices/enroll/done/" + itoa(device.ID)).AssertRedirect("/apps")
@@ -216,7 +216,7 @@ func TestADeviceIsRegisteredWithAppStoreConnect(t *testing.T) {
 		"data": map[string]string{"id": "APPLE-1", "type": "devices"},
 	}).WithStatus(http.StatusCreated))
 	user := client.Create(factories.User, func(u *models.User) { u.Email = "ana@example.com" })
-	device := client.Create(factories.Device.For("user", user), func(d *models.Device) {
+	device := client.Create(factories.Device.For(user, "user"), func(d *models.Device) {
 		d.Name = "Ana’s iPhone"
 		d.UDID = new(enrollUDID)
 	})

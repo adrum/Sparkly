@@ -56,7 +56,7 @@ func Show(r *web.Request) *web.Response {
 	user := models.CurrentUser(r)
 
 	app, err := model.Query[models.App]().
-		WithQuery("feeds.builds", models.InFeedOrder).
+		WithWhere("feeds.builds", models.InFeedOrder).
 		WithMax("builds", "published_at").
 		FromRoute(r, "app")
 	if err != nil {

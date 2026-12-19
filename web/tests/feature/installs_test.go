@@ -24,10 +24,10 @@ func buildIn(t *testing.T, client *laraveltest.Client, kind models.FeedKind) mod
 		a.Slug = "com.example.app"
 		a.BundleID = new("com.example.app")
 	})
-	feed := client.Create(factories.Feed.State(factories.FeedOf(kind)).For("app", app))
+	feed := client.Create(factories.Feed.State(factories.FeedOf(kind)).For(app, "app"))
 	key := app.Slug + "/app/MyApp-1.0.0-7." + extensionOf(kind)
 
-	return client.Create(factories.Build.For("feed", feed), func(b *models.Build) {
+	return client.Create(factories.Build.For(feed, "feed"), func(b *models.Build) {
 		b.AppID = app.ID
 		b.ArtifactType = kind.ExpectedArtifact()
 		b.EnclosureURL = "app/MyApp-1.0.0-7." + extensionOf(kind)
@@ -118,7 +118,7 @@ func TestStartingAnInstallRequiresSigningIn(t *testing.T) {
 func TestAnInstallIsAttributedToTheTestersOwnDeviceOnly(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
-	mine := client.Create(factories.Device.For("user", user))
+	mine := client.Create(factories.Device.For(user, "user"))
 	theirs := client.Create(factories.Device)
 	build := buildIn(t, client, models.IOSDevice)
 

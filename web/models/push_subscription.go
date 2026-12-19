@@ -3,11 +3,14 @@ package models
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"go.laravel.com/model"
 	"time"
 )
 
 // PushSubscription is a browser push subscription from the PWA's service worker.
 type PushSubscription struct {
+	model.Model
+
 	ID              int64      `json:"id"`
 	UserID          int64      `json:"user_id"`
 	DeviceID        *int64     `json:"device_id"`

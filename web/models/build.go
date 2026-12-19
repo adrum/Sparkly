@@ -12,6 +12,8 @@ import (
 
 // Build is a single <item> from an appcast.
 type Build struct {
+	model.Model
+
 	ID               int64                    `json:"id"`
 	AppFeedID        int64                    `json:"app_feed_id"`
 	AppID            int64                    `json:"app_id"`

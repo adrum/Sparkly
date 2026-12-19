@@ -2,6 +2,7 @@ package models
 
 import (
 	"context"
+	"go.laravel.com/model"
 	"time"
 
 	"go.laravel.com/auth"
@@ -9,12 +10,14 @@ import (
 
 // Device is a tester's physical device.
 type Device struct {
+	model.Model
+
 	ID                     int64      `json:"id"`
 	UserID                 int64      `json:"user_id"`
 	Name                   string     `json:"name"`
 	Platform               Platform   `json:"platform"`
 	UDID                   *string    `json:"udid" db:"udid"`
-	Model                  *string    `json:"model"`
+	DeviceModel            *string    `json:"model" db:"model"`
 	OSVersion              *string    `json:"os_version" db:"os_version"`
 	EnrolledAt             *time.Time `json:"enrolled_at"`
 	AppleDeviceID          *string    `json:"apple_device_id"`

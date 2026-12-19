@@ -25,7 +25,7 @@ func Hidden(_ *factory.Faker, app *models.App) {
 
 var Feed = factory.New(func(fake *factory.Faker) models.AppFeed {
 	return feedOf(models.IOSDevice)
-}).For("app", App)
+}).For(App, "app")
 
 // FeedOf makes the feed for one appcast file.
 func FeedOf(kind models.FeedKind) func(*factory.Faker, *models.AppFeed) {
@@ -52,19 +52,19 @@ var Build = factory.New(func(fake *factory.Faker) models.Build {
 		EnclosureLength: new(int64(45_000_000)),
 		ArtifactType:    models.IPA,
 	}
-}).For("feed", Feed)
+}).For(Feed, "feed")
 
 var Device = factory.New(func(fake *factory.Faker) models.Device {
 	return models.Device{
-		Name:       fake.FirstName() + "'s iPhone",
-		Platform:   models.IOS,
-		UDID:       new(fake.Alphanumeric(40)),
-		Model:      new("iPhone 15 Pro"),
-		OSVersion:  new("18.2"),
-		Token:      fake.Unique().Alphanumeric(64),
-		LastSeenAt: new(fake.Now()),
+		Name:        fake.FirstName() + "'s iPhone",
+		Platform:    models.IOS,
+		UDID:        new(fake.Alphanumeric(40)),
+		DeviceModel: new("iPhone 15 Pro"),
+		OSVersion:   new("18.2"),
+		Token:       fake.Unique().Alphanumeric(64),
+		LastSeenAt:  new(fake.Now()),
 	}
-}).For("user", User)
+}).For(User, "user")
 
 func Admin(_ *factory.Faker, user *models.User) {
 	user.UserType = models.AdminUser

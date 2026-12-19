@@ -41,13 +41,13 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	device := models.Device{
-		UserID:    models.CurrentUser(r).ID,
-		Name:      form.Name,
-		Platform:  form.Platform,
-		UDID:      form.UDID,
-		Model:     form.Model,
-		OSVersion: form.OSVersion,
-		Token:     rand.Text() + rand.Text(),
+		UserID:      models.CurrentUser(r).ID,
+		Name:        form.Name,
+		Platform:    form.Platform,
+		UDID:        form.UDID,
+		DeviceModel: form.Model,
+		OSVersion:   form.OSVersion,
+		Token:       rand.Text() + rand.Text(),
 	}
 	if err := model.Create(r, &device); err != nil {
 		return web.Fail(err)

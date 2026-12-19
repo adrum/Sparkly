@@ -1,6 +1,7 @@
 package models
 
 import (
+	"go.laravel.com/model"
 	"path"
 	"strings"
 	"time"
@@ -10,6 +11,8 @@ import (
 
 // AppFeed mirrors one appcast file inside an app's prefix.
 type AppFeed struct {
+	model.Model
+
 	ID           int64                 `json:"id"`
 	AppID        int64                 `json:"app_id"`
 	Kind         FeedKind              `json:"kind"`

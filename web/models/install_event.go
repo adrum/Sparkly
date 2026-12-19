@@ -1,10 +1,16 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"go.laravel.com/model"
+)
 
 // InstallEvent audits every install a tester starts. Build and app are loose
 // references, so the history survives a build leaving its appcast...
 type InstallEvent struct {
+	model.Model
+
 	ID           int64         `json:"id"`
 	BuildID      *int64        `json:"build_id"`
 	AppID        *int64        `json:"app_id"`
