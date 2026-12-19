@@ -7,21 +7,21 @@
       "name": "Demo App",
       "icon": null,
       "platform": "ios",
-      "appcastURL": "https://builds.example.com/sample-appcast.xml"
+      "appcastURL": "https://builds.example.com/demoapp/appcast.xml"
     },
     {
       "id": "com.example.otherapp",
       "name": "Other App",
       "icon": null,
       "platform": "ios",
-      "appcastURL": "https://builds.example.com/sample-appcast.xml"
+      "appcastURL": "https://builds.example.com/otherapp/appcast.xml"
     },
     {
       "id": "com.example.demoapp.android",
       "name": "Demo App",
       "icon": null,
       "platform": "android",
-      "appcastURL": "https://builds.example.com/sample-appcast-android.xml"
+      "appcastURL": "https://builds.example.com/demoapp-android/appcast-android-emulator.xml"
     }
   ]
 }

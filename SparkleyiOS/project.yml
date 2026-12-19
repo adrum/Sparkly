@@ -46,7 +46,7 @@ targets:
       - package: SparkleyUpdater
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.sparkley
+        PRODUCT_BUNDLE_IDENTIFIER: $(SPARKLEY_BUNDLE_ID)
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Sparkley
@@ -69,7 +69,7 @@ targets:
       - target: Sparkley
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.sparkley.tests
+        PRODUCT_BUNDLE_IDENTIFIER: $(SPARKLEY_BUNDLE_ID).tests
         GENERATE_INFOPLIST_FILE: YES
 
 schemes:

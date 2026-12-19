@@ -391,7 +391,7 @@ end
 # The team comes from SparkleyiOS/Configuration/Local.xcconfig (git-ignored;
 # copy Local.xcconfig.example).
 platform :ios do
-  desc "Build the iOS directory app and publish it to the apps site (../apps, or APPS_SITE_PATH)"
+  desc "Build the iOS directory app and publish it to a local apps site checkout (APPS_SITE_PATH)"
   desc "The build number is the commit count, so each published build is higher than the last"
   lane :publish do
     root = File.expand_path("..", __dir__)
@@ -415,7 +415,8 @@ platform :ios do
     )
 
     ipa = lane_context[SharedValues::IPA_OUTPUT_PATH]
-    apps = ENV["APPS_SITE_PATH"] || File.expand_path("../apps", root)
+    apps = ENV["APPS_SITE_PATH"].to_s.strip
+    UI.user_error!("Set APPS_SITE_PATH to the apps site checkout to publish into") if apps.empty?
     UI.user_error!("No apps site at #{apps}") unless File.exist?(File.join(apps, "package.json"))
 
     # The site wants a flat PNG (list icon and the OTA install image), so
