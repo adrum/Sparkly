@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	oidc "github.com/adrum/laravel-go-openid-connect"
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -56,15 +57,18 @@ func Options() laravel.Options {
 		Jobs:      jobs.All,
 
 		Services: laravel.BuildServices(services.New),
+
+		Packages: []laravel.Package{oidc.New()},
 	}
 }
 
 func share(r *web.Request) (inertia.Props, error) {
 	return inertia.Props{
-		"name":        config.From(r).App.Name,
-		"status":      r.Session().Get("status"),
-		"auth.user":   models.CurrentUser(r),
-		"sidebarOpen": cookieOr(r, "sidebar_state", "true") == "true",
+		"name":           config.From(r).App.Name,
+		"status":         r.Session().Get("status"),
+		"auth.user":      models.CurrentUser(r),
+		"sidebarOpen":    cookieOr(r, "sidebar_state", "true") == "true",
+		"loginProviders": loginProviders(r),
 	}, nil
 }
 
@@ -80,4 +84,13 @@ func cookieOr(r *web.Request, name, fallback string) string {
 	}
 
 	return fallback
+}
+
+func loginProviders(r *web.Request) []services.LoginProvider {
+	providers := services.From(r).Login.Providers
+	if providers == nil {
+		return []services.LoginProvider{}
+	}
+
+	return providers
 }

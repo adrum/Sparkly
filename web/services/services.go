@@ -10,10 +10,23 @@ import (
 )
 
 type Services struct {
+	Login           Login
 	Builds          Builds
 	Push            Push
 	Enrollment      Enrollment
 	AppStoreConnect AppStoreConnect
+}
+
+// Login lists the OpenID Connect providers people may sign in with: the
+// names in OIDC_PROVIDERS, configured by laravel-go-openid-connect from their
+// {PROVIDER}_* variables. {PROVIDER}_LABEL names the button.
+type Login struct {
+	Providers []LoginProvider
+}
+
+type LoginProvider struct {
+	Name  string `json:"name"`
+	Label string `json:"label"`
 }
 
 // Builds is where CI publishes builds and appcasts, and what Sparkly makes of
@@ -74,6 +87,7 @@ func New(env *config.Env, app *laravel.App) Services {
 	appName := env.String("APP_NAME", "Sparkly")
 
 	return Services{
+		Login: loginProviders(env),
 		Builds: Builds{
 			Disk:         env.String("SPARKLY_DISK", "s3"),
 			Prefix:       trimSlashes(env.String("SPARKLY_PREFIX", "")),
@@ -115,4 +129,20 @@ func From(ctx context.Context) *Services {
 
 func trimSlashes(value string) string {
 	return strings.Trim(value, "/")
+}
+
+func loginProviders(env *config.Env) Login {
+	var login Login
+	for _, name := range strings.Split(env.String("OIDC_PROVIDERS", ""), ",") {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+
+		prefix := strings.ToUpper(strings.ReplaceAll(name, "-", "_"))
+		label := env.String(prefix+"_LABEL", strings.ToUpper(name[:1])+name[1:])
+		login.Providers = append(login.Providers, LoginProvider{Name: name, Label: label})
+	}
+
+	return login
 }

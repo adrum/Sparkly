@@ -15,4 +15,5 @@ var All = []db.Migration{
 	{Name: "2026_12_13_100005_create_push_subscriptions_table", Run: createPushSubscriptionsTable},
 	{Name: "2026_12_13_100006_create_app_watches_table", Run: createAppWatchesTable},
 	{Name: "2026_12_13_100007_create_install_events_table", Run: createInstallEventsTable},
+	{Name: "2026_12_19_100000_add_oidc_identity_to_users_table", Run: addOIDCIdentityToUsersTable},
 }

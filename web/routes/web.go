@@ -23,6 +23,7 @@ import (
 	"app/handlers/installevents"
 	"app/handlers/installmanifests"
 	"app/handlers/installs"
+	"app/handlers/oidclogins"
 	"app/handlers/passwordconfirmations"
 	"app/handlers/passwordresetlinks"
 	"app/handlers/passwordresets"
@@ -70,6 +71,9 @@ func guestRoutes(route *routing.Router) {
 		route.Post("/forgot-password", passwordresetlinks.Store).Name("password.email")
 		route.Get("/reset-password/{token}", passwordresets.Create).Name("password.reset")
 		route.Post("/reset-password", passwordresets.Store).Name("password.update")
+
+		route.Get("/auth/{provider}/redirect", oidclogins.Create).Name("oidc.redirect")
+		route.Get("/auth/{provider}/callback", oidclogins.Store).Name("oidc.callback")
 
 		route.Get("/two-factor-challenge", twofactorchallenges.Create).Name("two-factor.login")
 		route.Post("/two-factor-challenge", twofactorchallenges.Store).Name("two-factor.login.store")

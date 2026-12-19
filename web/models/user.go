@@ -24,6 +24,8 @@ type User struct {
 	TwoFactorRecoveryCodes *crypt.Encrypted[[]string] `json:"-"`
 	TwoFactorConfirmedAt   *time.Time                 `json:"-"`
 	UserType               UserType                   `json:"user_type" db:",default"`
+	OIDCProvider           *string                    `json:"-" db:"oidc_provider"`
+	OIDCSubject            *string                    `json:"-" db:"oidc_subject"`
 	CreatedAt              time.Time                  `json:"created_at"`
 	UpdatedAt              time.Time                  `json:"updated_at"`
 }

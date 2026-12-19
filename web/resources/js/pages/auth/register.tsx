@@ -1,5 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import { Button, PasswordInput, TextInput } from '@mantine/core';
+import { LoginProviders } from '@/components/login-providers';
 import TextLink from '@/components/text-link';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
@@ -97,6 +98,8 @@ export default function Register({ passwordRules }: Props) {
                 Create account
               </Button>
             </div>
+
+            <LoginProviders />
 
             <div className="text-center text-sm text-muted-foreground">
               Already have an account?{' '}

@@ -1,5 +1,7 @@
 filippo.io/edwards25519 v1.2.0 h1:crnVqOiS4jqYleHd9vaKZ+HKtHfllngJIiOpNpoJsjo=
 filippo.io/edwards25519 v1.2.0/go.mod h1:xzAOLCNug/yB62zG1bQ8uziwrIqIuxhctzJT18Q77mc=
+github.com/adrum/laravel-go-openid-connect v0.4.0 h1:Pmi9fwtcBnibA/8Ficm5X/hkiwJkj8w0zRiJGIqZMyU=
+github.com/adrum/laravel-go-openid-connect v0.4.0/go.mod h1:eNfJfRlScoEmdWgLNJRmODYDYJabVTZUSpFymkP576U=
 github.com/adrum/laravel-go-unix-domain-sockets v0.3.0 h1:9dZ5mX0Q7hxNWNzFG1jlX+mrTXSwnc1Vqu45SuFM3So=
 github.com/adrum/laravel-go-unix-domain-sockets v0.3.0/go.mod h1:E8r57x5XXPLF21ghxEhpj3754mAujyWBeikI5JHMgNk=
 github.com/boombuler/barcode v1.0.1-0.20190219062509-6c824513bacc/go.mod h1:paBWMcWSl3LHKBqUq+rly7CNSldXjb2rDl3JlRe0mD8=

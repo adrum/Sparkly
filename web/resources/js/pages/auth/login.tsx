@@ -1,6 +1,7 @@
 import { Form, Head } from '@inertiajs/react';
 
 import { Button, Checkbox, PasswordInput, TextInput } from '@mantine/core';
+import { LoginProviders } from '@/components/login-providers';
 import TextLink from '@/components/text-link';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
@@ -92,6 +93,8 @@ export default function Login({ status, canResetPassword }: Props) {
                 Log in
               </Button>
             </div>
+
+            <LoginProviders />
 
             <div className="text-center text-sm text-muted-foreground">
               Don't have an account?{' '}
