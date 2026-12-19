@@ -118,6 +118,16 @@ Build the iOS directory app and publish it to the apps site (../apps, or APPS_SI
 
 The build number is the commit count, so each published build is higher than the last
 
+### ios adhoc
+
+```sh
+[bundle exec] fastlane ios adhoc
+```
+
+Build an ad-hoc Sparkley for another team (match) and publish it to a static site
+
+Run with --env <name> to load fastlane/.env.<name>; see the comment above the lane
+
 ----
 
 This README.md is auto-generated and will be re-generated every time [_fastlane_](https://fastlane.tools) is run.

@@ -436,3 +436,160 @@ platform :ios do
     FileUtils.cp(icon, File.join(apps, "public/apps/sparkley/icon.png"))
   end
 end
+
+# MARK: iOS ad-hoc builds for another team
+
+# The same app, signed by another team under its own bundle id with an ad-hoc
+# profile from fastlane match, and published to a static Sparkley site in a
+# bucket (examples/static-site's layout: <site>/apps/<slug>/). Everything
+# specific to that team lives in a git-ignored env file, so nothing about the
+# account is committed:
+#
+#   bundle exec fastlane ios adhoc --env acme       # reads fastlane/.env.acme
+#
+#   SPARKLEY_IOS_BUNDLE_ID   required  e.g. com.example.sparkley
+#   SPARKLEY_IOS_TEAM_ID     required  the team that signs it
+#   SPARKLEY_IOS_NAME        optional  display name in the feed (Sparkley)
+#   SPARKLEY_IOS_SLUG        optional  folder under <site>/apps (sparkley)
+#   SPARKLEY_SITE_URL        required  the site's public https base
+#   SPARKLEY_SITE_TARGET     required  the site in ButlerFS, connection:bucket/path
+#   SPARKLEY_SITE_TITLE      optional  the index's title (Builds)
+#   MATCH_GIT_URL, MATCH_PASSWORD, ASC_API_KEY_PATH   fastlane match
+#   MATCH_READONLY=1         only fetch profiles, never create them
+platform :ios do
+  desc "Build an ad-hoc Sparkley for another team (match) and publish it to a static site"
+  desc "Run with --env <name> to load fastlane/.env.<name>; see the comment above the lane"
+  lane :adhoc do
+    require "fileutils"
+    require "json"
+
+    root = File.expand_path("..", __dir__)
+    ios = File.join(root, "SparkleyiOS")
+    bundle_id = adhoc_env("SPARKLEY_IOS_BUNDLE_ID")
+    team_id = adhoc_env("SPARKLEY_IOS_TEAM_ID")
+    name = ENV.fetch("SPARKLEY_IOS_NAME", "Sparkley")
+    slug = ENV.fetch("SPARKLEY_IOS_SLUG", "sparkley")
+    site_url = adhoc_env("SPARKLEY_SITE_URL").chomp("/")
+    site = adhoc_env("SPARKLEY_SITE_TARGET").chomp("/")
+    out = File.join(root, "build/adhoc-#{slug}")
+    FileUtils.rm_rf(out)
+    FileUtils.mkdir_p(out)
+
+    sh("xcodegen", "generate", "--spec", File.join(ios, "project.yml"), "--project", ios)
+    project = File.join(ios, "Sparkley.xcodeproj")
+
+    key = JSON.parse(File.read(adhoc_env("ASC_API_KEY_PATH")))
+    api_key = app_store_connect_api_key(key_id: key["key_id"], issuer_id: key["issuer_id"], key_content: key["key"])
+
+    # match doesn't create App IDs, so register the bundle id the first time.
+    unless Spaceship::ConnectAPI::BundleId.find(bundle_id)
+      UI.message("Registering the App ID #{bundle_id}")
+      Spaceship::ConnectAPI::BundleId.create(name: name.gsub(/[^A-Za-z0-9 ]/, ""), platform: "IOS", identifier: bundle_id)
+    end
+
+    # Named in full: fastlane/Matchfile is the Mac app's Developer ID setup.
+    match(
+      type: "adhoc",
+      platform: "ios",
+      app_identifier: bundle_id,
+      team_id: team_id,
+      git_url: adhoc_env("MATCH_GIT_URL"),
+      readonly: ENV["MATCH_READONLY"] == "1",
+      skip_provisioning_profiles: false,
+      api_key: api_key
+    )
+    profile = "match AdHoc #{bundle_id}"
+
+    # Only the generated, git-ignored project changes: the app target signs
+    # manually with match's profile, under the other team's bundle id.
+    update_code_signing_settings(
+      path: project,
+      targets: ["Sparkley"],
+      use_automatic_signing: false,
+      team_id: team_id,
+      bundle_identifier: bundle_id,
+      profile_name: profile,
+      code_sign_identity: "Apple Distribution"
+    )
+
+    build = sh("git", "-C", root, "rev-list", "--count", "HEAD", log: false).strip
+    gym(
+      project: project,
+      scheme: "Sparkley",
+      configuration: "Release",
+      destination: "generic/platform=iOS",
+      export_method: "ad-hoc",
+      export_team_id: team_id,
+      export_options: { provisioningProfiles: { bundle_id => profile } },
+      output_directory: out,
+      output_name: "Sparkley",
+      xcargs: "CURRENT_PROJECT_VERSION=#{build}"
+    )
+    ipa = lane_context[SharedValues::IPA_OUTPUT_PATH]
+
+    icon = File.join(out, "icon.png")
+    developer = sh("xcode-select", "-p", log: false).strip
+    ictool = File.expand_path("../Applications/Icon Composer.app/Contents/Executables/ictool", developer)
+    sh(ictool, File.join(ios, "Sparkley/AppIcon.icon"), "--export-image", "--output-file", icon,
+       "--platform", "iOS", "--rendition", "Default", "--width", "1024", "--height", "1024", "--scale", "1")
+
+    # Start from what's published, or publish-ios would begin a fresh feed and
+    # drop the history. Small files only: the old IPAs stay in the bucket.
+    stage = File.join(out, "site")
+    adhoc_pull_apps(site, stage)
+
+    scripts = File.join(root, "examples/static-site/scripts")
+    sh("node", File.join(scripts, "publish-ios.mjs"), ipa, "--slug", slug, "--name", name,
+       "--root", stage, "--base-url", site_url, "--icon", icon,
+       "--description", "Browse and install these builds on iPhone and iPad.")
+
+    # Artifacts before the feed, so the feed never points at a missing file.
+    app_dir = File.join(stage, "apps", slug)
+    remote_app = "#{site}/apps/#{slug}"
+    fresh = Dir[File.join(app_dir, "app", "*")].select { |file| File.mtime(file) >= File.mtime(ipa) }
+    adhoc_upload(fresh, "#{remote_app}/app")
+    adhoc_upload([icon, File.join(app_dir, "app.json")], remote_app)
+    adhoc_upload([File.join(app_dir, "appcast-device.xml")], remote_app)
+
+    sh("node", File.join(scripts, "build-manifest.mjs"), stage, "--base-url", site_url,
+       "--title", ENV.fetch("SPARKLEY_SITE_TITLE", "Builds"))
+    adhoc_upload([File.join(stage, "apps", "apps.json")], "#{site}/apps")
+    adhoc_upload([File.join(stage, "sparkley-index.json")], site)
+
+    UI.success("Published #{name} (#{build}) to #{site_url}/apps/#{slug}/")
+  end
+end
+
+def adhoc_env(name)
+  value = ENV[name].to_s.strip
+  UI.user_error!("Set #{name} (run with --env <name> to load fastlane/.env.<name>)") if value.empty?
+  value
+end
+
+def butlerfs
+  @butlerfs ||= begin
+    path = "/Applications/ButlerFS.app/Contents/Resources/bin/butlerfs"
+    File.executable?(path) ? path : "butlerfs"
+  end
+end
+
+# Every app folder's feeds, sidecar and icon, so the index can be rebuilt
+# with the other apps on the site still in it.
+def adhoc_pull_apps(site, stage)
+  listing = JSON.parse(sh(butlerfs, "ls", "--json", "#{site}/apps", log: false))
+  listing.fetch("entries", []).select { |entry| entry["isDir"] }.each do |app|
+    local = File.join(stage, "apps", app["name"])
+    FileUtils.mkdir_p(local)
+    files = JSON.parse(sh(butlerfs, "ls", "--json", "#{site}/apps/#{app['name']}", log: false))
+    small = files.fetch("entries", []).reject { |entry| entry["isDir"] }.map { |entry| entry["name"] }
+    small.select! { |file| file.end_with?(".xml", ".json", ".png", ".webp", ".html") }
+    connection = site.split(":", 2).first
+    paths = small.map { |file| "#{connection}:#{files['path']}/#{file}" }
+    sh(butlerfs, "cp", *paths, local) unless paths.empty?
+  end
+end
+
+def adhoc_upload(files, remote_folder)
+  files = files.select { |file| File.exist?(file) }
+  sh(butlerfs, "cp", *files, remote_folder) unless files.empty?
+end
