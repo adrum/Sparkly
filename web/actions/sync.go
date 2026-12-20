@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -93,7 +94,9 @@ func discoverApps(ctx context.Context) ([]models.App, error) {
 	disk := storage.Use(settings.Disk)
 
 	slugs := []string{}
+	waited := time.Now()
 	for directory, err := range disk.Directories(ctx, settings.Prefix) {
+		logIfSlow(ctx, "list", settings.Prefix, time.Since(waited))
 		if err != nil {
 			return nil, fmt.Errorf("listing the build disk: %w", err)
 		}
@@ -112,6 +115,7 @@ func discoverApps(ctx context.Context) ([]models.App, error) {
 		if _, _, err := model.FirstOrCreate[models.App](ctx, db.Values{"slug": slug}, db.Values{"name": slug}); err != nil {
 			return nil, fmt.Errorf("recording %s: %w", slug, err)
 		}
+		waited = time.Now()
 	}
 
 	gone := model.Query[models.App]()
@@ -131,7 +135,9 @@ func discoverApps(ctx context.Context) ([]models.App, error) {
 
 func hasAppcast(ctx context.Context, disk *storage.Disk, directory string) (bool, error) {
 	for _, kind := range models.FeedKinds {
-		exists, err := disk.Exists(ctx, directory+"/"+kind.Filename())
+		exists, err := timed(ctx, "exists", directory+"/"+kind.Filename(), func() (bool, error) {
+			return disk.Exists(ctx, directory+"/"+kind.Filename())
+		})
 		if err != nil {
 			return false, err
 		}
@@ -158,7 +164,7 @@ func SyncApp(ctx context.Context, app *models.App) ([]models.Build, error) {
 	for _, kind := range models.FeedKinds {
 		key := prefix + "/" + kind.Filename()
 
-		contents, err := disk.Get(ctx, key)
+		contents, err := timed(ctx, "get", key, func() ([]byte, error) { return disk.Get(ctx, key) })
 		if isNotExist(err) {
 			if _, err := model.Query[models.AppFeed]().WhereEq("app_id", app.ID).WhereEq("kind", kind).Delete(ctx); err != nil {
 				return nil, err
@@ -189,7 +195,7 @@ func SyncApp(ctx context.Context, app *models.App) ([]models.Build, error) {
 // syncMetadata reads the optional app.json sidecar and finds the icon. The
 // sidecar only fills fields it declares and an admin hasn't edited by hand...
 func syncMetadata(ctx context.Context, disk *storage.Disk, app *models.App, prefix string) error {
-	sidecar, err := disk.Get(ctx, prefix+"/app.json")
+	sidecar, err := timed(ctx, "get", prefix+"/app.json", func() ([]byte, error) { return disk.Get(ctx, prefix+"/app.json") })
 	if err != nil && !isNotExist(err) {
 		return fmt.Errorf("reading app.json: %w", err)
 	}
@@ -246,7 +252,7 @@ func findIcon(ctx context.Context, disk *storage.Disk, prefix string) *string {
 }
 
 func exists(ctx context.Context, disk *storage.Disk, key string) bool {
-	found, err := disk.Exists(ctx, key)
+	found, err := timed(ctx, "exists", key, func() (bool, error) { return disk.Exists(ctx, key) })
 
 	return err == nil && found
 }
@@ -433,4 +439,27 @@ func (j SyncCatalogJob) Handle(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+// slowStorageCall is how long one call to the build disk may take before the
+// sync logs it as a warning. A healthy call takes a few milliseconds.
+const slowStorageCall = 2 * time.Second
+
+// timed runs one call to the build disk and logs how long it took: at debug
+// level always, and as a warning when it's slow, to find calls that stall.
+func timed[T any](ctx context.Context, operation, key string, call func() (T, error)) (T, error) {
+	started := time.Now()
+	value, err := call()
+	logIfSlow(ctx, operation, key, time.Since(started))
+
+	return value, err
+}
+
+func logIfSlow(ctx context.Context, operation, key string, took time.Duration) {
+	level := slog.LevelDebug
+	if took >= slowStorageCall {
+		level = slog.LevelWarn
+	}
+
+	slog.Log(ctx, level, "Build disk call", "operation", operation, "key", key, "duration_ms", float64(took.Microseconds())/1000)
 }
