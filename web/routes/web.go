@@ -42,6 +42,7 @@ import (
 	"app/handlers/twofactorsecretkeys"
 	"app/handlers/verification"
 	"app/handlers/welcome"
+	"app/signin"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
@@ -62,23 +63,26 @@ func Web(route *routing.Router, cfg *config.Config) {
 func guestRoutes(route *routing.Router) {
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
-		route.Post("/login", sessions.Store).Name("login.store")
-
-		route.Middleware(registrations.Open{}).Group(func(route *routing.Router) {
-			route.Get("/register", registrations.Create).Name("register")
-			route.Post("/register", registrations.Store).Name("register.store")
-		})
-
-		route.Get("/forgot-password", passwordresetlinks.Create).Name("password.request")
-		route.Post("/forgot-password", passwordresetlinks.Store).Name("password.email")
-		route.Get("/reset-password/{token}", passwordresets.Create).Name("password.reset")
-		route.Post("/reset-password", passwordresets.Store).Name("password.update")
 
 		route.Get("/auth/{provider}/redirect", oidclogins.Create).Name("oidc.redirect")
 		route.Get("/auth/{provider}/callback", oidclogins.Store).Name("oidc.callback")
 
-		route.Get("/two-factor-challenge", twofactorchallenges.Create).Name("two-factor.login")
-		route.Post("/two-factor-challenge", twofactorchallenges.Store).Name("two-factor.login.store")
+		route.Middleware(signin.Passwords{}).Group(func(route *routing.Router) {
+			route.Post("/login", sessions.Store).Name("login.store")
+
+			route.Get("/forgot-password", passwordresetlinks.Create).Name("password.request")
+			route.Post("/forgot-password", passwordresetlinks.Store).Name("password.email")
+			route.Get("/reset-password/{token}", passwordresets.Create).Name("password.reset")
+			route.Post("/reset-password", passwordresets.Store).Name("password.update")
+
+			route.Get("/two-factor-challenge", twofactorchallenges.Create).Name("two-factor.login")
+			route.Post("/two-factor-challenge", twofactorchallenges.Store).Name("two-factor.login.store")
+		})
+
+		route.Middleware(signin.Registration{}).Group(func(route *routing.Router) {
+			route.Get("/register", registrations.Create).Name("register")
+			route.Post("/register", registrations.Store).Name("register.store")
+		})
 	})
 }
 
@@ -92,9 +96,11 @@ func authRoutes(route *routing.Router) {
 		route.Get("/email/verify/{id}/{hash}", verification.Verify).Name("verification.verify").
 			Middleware(middleware.ThrottlePerMinute(6).WithBucket("verification-verify"))
 
-		route.Get("/user/confirm-password", passwordconfirmations.Show).Name("password.confirm")
-		route.Post("/user/confirm-password", passwordconfirmations.Store).Name("password.confirm.store")
-		route.Get("/user/confirmed-password-status", passwordconfirmations.Status).Name("password.confirmation")
+		route.Middleware(signin.Passwords{}).Group(func(route *routing.Router) {
+			route.Get("/user/confirm-password", passwordconfirmations.Show).Name("password.confirm")
+			route.Post("/user/confirm-password", passwordconfirmations.Store).Name("password.confirm.store")
+			route.Get("/user/confirmed-password-status", passwordconfirmations.Status).Name("password.confirmation")
+		})
 
 		route.Middleware(auth.RequireVerifiedEmail{}).Redirect("/dashboard", "/apps").Name("dashboard")
 	})
@@ -109,14 +115,19 @@ func settingsRoutes(route *routing.Router) {
 
 	verified := signedIn.Middleware(auth.RequireVerifiedEmail{})
 
-	verified.Delete("/settings/profile", profile.Destroy).Name("profile.destroy")
-	verified.Get("/settings/security", security.Edit).Name("security.edit").
-		Middleware(passwordconfirmations.Required{})
-	verified.Put("/settings/password", passwords.Update).Name("user-password.update").
-		Middleware(middleware.ThrottlePerMinute(6).WithBucket("password-update"))
 	verified.Inertia("/settings/appearance", "settings/appearance").Name("appearance.edit")
 
-	confirmed := verified.Middleware(passwordconfirmations.Required{})
+	// Deleting the account, the security page and two-factor all ask for the
+	// password, so they go when passwords do.
+	withPassword := verified.Middleware(signin.Passwords{})
+
+	withPassword.Delete("/settings/profile", profile.Destroy).Name("profile.destroy")
+	withPassword.Get("/settings/security", security.Edit).Name("security.edit").
+		Middleware(passwordconfirmations.Required{})
+	withPassword.Put("/settings/password", passwords.Update).Name("user-password.update").
+		Middleware(middleware.ThrottlePerMinute(6).WithBucket("password-update"))
+
+	confirmed := withPassword.Middleware(passwordconfirmations.Required{})
 
 	confirmed.Post("/user/two-factor-authentication", twofactor.Store).Name("two-factor.enable")
 	confirmed.Delete("/user/two-factor-authentication", twofactor.Destroy).Name("two-factor.disable")

@@ -115,3 +115,78 @@ func TestRegistrationIsOpenByDefault(t *testing.T) {
 	client.Get("/register").AssertOK()
 	client.Get("/login").AssertInertiaMatches(func(props *webtest.JSON) { props.Equals("canRegister", true).Etc() })
 }
+
+func TestALoginKeepsTheProvidersPictureUpToDate(t *testing.T) {
+	provider, client := oidcClient(t, oidctest.User{
+		Subject: "user-42", Email: "ana@example.com", EmailVerified: true, Picture: "https://id.example.com/ana.png",
+	})
+	linked := client.Create(factories.User, func(u *models.User) {
+		u.OIDCProvider = new("acme")
+		u.OIDCSubject = new("user-42")
+		u.Avatar = new("https://id.example.com/old.png")
+	})
+
+	provider.Login(client.WithoutRedirects(), "/auth/acme/redirect").AssertRedirect("/dashboard")
+
+	client.AssertDatabaseHas("users", db.Values{"id": linked.ID, "avatar": "https://id.example.com/ana.png"})
+	client.Get("/settings/profile").AssertProp("auth.user.avatar", "https://id.example.com/ana.png")
+}
+
+func TestAPictureThatIsntHTTPSIsIgnored(t *testing.T) {
+	provider, client := oidcClient(t, oidctest.User{
+		Subject: "user-42", Email: "ana@example.com", EmailVerified: true, Picture: "http://id.example.com/ana.png",
+	})
+
+	provider.Login(client.WithoutRedirects(), "/auth/acme/redirect").AssertRedirect("/dashboard")
+
+	client.AssertDatabaseHas("users", db.Values{"oidc_subject": "user-42", "avatar": nil})
+}
+
+func ssoOnlyClient(t *testing.T) *laraveltest.Client {
+	t.Helper()
+
+	provider := oidctest.New(t, oidctest.WithUser(oidctest.User{Subject: "user-1"}))
+	env := provider.Env("acme")
+	env["PASSWORD_LOGIN_ENABLED"] = "false"
+
+	return tests.New(t, laraveltest.Env(env))
+}
+
+func TestWithPasswordsOffAProviderIsTheOnlyWayIn(t *testing.T) {
+	client := ssoOnlyClient(t)
+
+	client.Get("/login").AssertOK().AssertInertiaMatches(func(props *webtest.JSON) {
+		props.Equals("passwordLogin", false).Equals("canRegister", false).Etc()
+	})
+	client.Get("/auth/acme/redirect").AssertRedirectContains("authorize")
+
+	for _, path := range []string{"/register", "/forgot-password", "/reset-password/token", "/two-factor-challenge"} {
+		client.Get(path).AssertNotFound()
+	}
+	client.Post("/login", url.Values{"email": {"ana@example.com"}, "password": {"password"}}).AssertNotFound()
+	client.Post("/forgot-password", url.Values{"email": {"ana@example.com"}}).AssertNotFound()
+	client.Post("/reset-password", url.Values{"email": {"ana@example.com"}}).AssertNotFound()
+}
+
+func TestWithPasswordsOffThePasswordSettingsAreGone(t *testing.T) {
+	client := ssoOnlyClient(t)
+	user := client.Create(factories.User)
+	signedIn := client.ActingAs(&user)
+
+	signedIn.Get("/settings/profile").AssertOK()
+	signedIn.Get("/settings/appearance").AssertOK()
+	signedIn.Get("/settings/security").AssertNotFound()
+	signedIn.Get("/user/confirm-password").AssertNotFound()
+	signedIn.Put("/settings/password", url.Values{}).AssertNotFound()
+	signedIn.Delete("/settings/profile").AssertNotFound()
+	signedIn.Post("/user/two-factor-authentication", url.Values{}).AssertNotFound()
+}
+
+func TestPasswordsStayOnWithoutAProvider(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"PASSWORD_LOGIN_ENABLED": "false"}))
+
+	client.Get("/login").AssertInertiaMatches(func(props *webtest.JSON) {
+		props.Equals("passwordLogin", true).Etc()
+	})
+	client.Get("/forgot-password").AssertOK()
+}

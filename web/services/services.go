@@ -22,9 +22,14 @@ type Services struct {
 // {PROVIDER}_* variables. {PROVIDER}_LABEL names the button.
 type Login struct {
 	Providers []LoginProvider
+	// Passwords says whether people may sign in with an email and password
+	// at all, and with it reset or change one. Off, a provider is the only
+	// way in. PASSWORD_LOGIN_ENABLED turns it off, but only while at least
+	// one provider is configured, so nobody is locked out.
+	Passwords bool
 	// Registration says whether people may sign up with an email and
-	// password. Turn it off when everyone signs in through a provider;
-	// a provider's first sign-in still creates the account.
+	// password; never while Passwords is off. A provider's first sign-in
+	// creates the account either way.
 	Registration bool
 }
 
@@ -139,7 +144,7 @@ func trimSlashes(value string) string {
 }
 
 func loginProviders(env *config.Env) Login {
-	login := Login{Registration: env.Bool("REGISTRATION_ENABLED", true)}
+	var login Login
 	for _, name := range strings.Split(env.String("OIDC_PROVIDERS", ""), ",") {
 		name = strings.TrimSpace(name)
 		if name == "" {
@@ -154,6 +159,9 @@ func loginProviders(env *config.Env) Login {
 			Logo:  env.String(prefix+"_LOGO", ""),
 		})
 	}
+
+	login.Passwords = env.Bool("PASSWORD_LOGIN_ENABLED", true) || len(login.Providers) == 0
+	login.Registration = login.Passwords && env.Bool("REGISTRATION_ENABLED", true)
 
 	return login
 }

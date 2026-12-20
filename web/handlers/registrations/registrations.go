@@ -1,8 +1,6 @@
 package registrations
 
 import (
-	"net/http"
-
 	"go.laravel.com/auth"
 	"go.laravel.com/hash"
 	"go.laravel.com/inertia"
@@ -12,7 +10,6 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
-	"app/services"
 )
 
 type SignUp struct {
@@ -58,15 +55,4 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	return web.RedirectRoute("dashboard")
-}
-
-// Open answers 404 while REGISTRATION_ENABLED is off.
-type Open struct{}
-
-func (Open) Handle(r *web.Request, next web.Next) *web.Response {
-	if !services.From(r).Login.Registration {
-		return web.Abort(http.StatusNotFound)
-	}
-
-	return next(r)
 }

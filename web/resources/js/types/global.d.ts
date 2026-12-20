@@ -14,6 +14,7 @@ declare module '@inertiajs/core' {
       sidebarOpen: boolean;
       loginProviders: { name: string; label: string; logo: string }[];
       canRegister: boolean;
+      passwordLogin: boolean;
       [key: string]: unknown;
     };
   }

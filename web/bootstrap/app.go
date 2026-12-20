@@ -83,6 +83,7 @@ func share(r *web.Request) (inertia.Props, error) {
 		"sidebarOpen":    cookieOr(r, "sidebar_state", "true") == "true",
 		"loginProviders": loginProviders(r),
 		"canRegister":    services.From(r).Login.Registration,
+		"passwordLogin":  services.From(r).Login.Passwords,
 	}, nil
 }
 

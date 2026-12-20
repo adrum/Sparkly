@@ -36,7 +36,7 @@ const features: { icon: Icon; title: string; body: string }[] = [
 
 /** The landing page for people who haven't signed in. */
 export default function Welcome() {
-  const { name, canRegister, loginProviders } = usePage().props;
+  const { name, canRegister, loginProviders, passwordLogin } = usePage().props;
 
   return (
     <>
@@ -89,16 +89,20 @@ export default function Welcome() {
                   />
                 ))}
 
-                <Button
-                  component={Link}
-                  href={login()}
-                  size="md"
-                  fullWidth
-                  variant={loginProviders.length > 0 ? 'default' : 'gradient'}
-                  gradient={{ from: '#5c1c8c', to: '#d92678', deg: 180 }}
-                >
-                  {loginProviders.length > 0 ? 'Sign in with email' : 'Sign in'}
-                </Button>
+                {passwordLogin && (
+                  <Button
+                    component={Link}
+                    href={login()}
+                    size="md"
+                    fullWidth
+                    variant={loginProviders.length > 0 ? 'default' : 'gradient'}
+                    gradient={{ from: '#5c1c8c', to: '#d92678', deg: 180 }}
+                  >
+                    {loginProviders.length > 0
+                      ? 'Sign in with email'
+                      : 'Sign in'}
+                  </Button>
+                )}
 
                 {canRegister && (
                   <Text size="sm" c="dimmed">

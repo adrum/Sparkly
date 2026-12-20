@@ -13,7 +13,17 @@ interface Props {
 }
 
 export default function Login({ status, canResetPassword }: Props) {
-  const { canRegister } = usePage().props;
+  const { canRegister, passwordLogin } = usePage().props;
+
+  if (!passwordLogin) {
+    return (
+      <>
+        <Head title="Log in" />
+        <LoginProviders />
+      </>
+    );
+  }
+
   return (
     <>
       <Head title="Log in" />
@@ -120,5 +130,5 @@ export default function Login({ status, canResetPassword }: Props) {
 
 Login.layout = {
   title: 'Log in to your account',
-  description: 'Enter your email and password below to log in',
+  description: 'Choose how you would like to sign in',
 };

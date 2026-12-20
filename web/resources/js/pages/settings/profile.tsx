@@ -20,7 +20,7 @@ export default function Profile({
   mustVerifyEmail: boolean;
   status?: string;
 }) {
-  const { auth } = usePage<PageProps>().props;
+  const { auth, passwordLogin } = usePage<PageProps>().props;
 
   return (
     <>
@@ -109,7 +109,7 @@ export default function Profile({
         </Form>
       </div>
 
-      <DeleteUser />
+      {passwordLogin && <DeleteUser />}
     </>
   );
 }

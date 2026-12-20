@@ -43,7 +43,7 @@ export function ProviderButton({
  * nothing when OIDC_PROVIDERS is empty.
  */
 export function LoginProviders() {
-  const { loginProviders } = usePage().props;
+  const { loginProviders, passwordLogin } = usePage().props;
 
   if (loginProviders.length === 0) {
     return null;
@@ -59,7 +59,13 @@ export function LoginProviders() {
           size="md"
         />
       ))}
-      <Divider label="Or continue with email" labelPosition="center" mt="xs" />
+      {passwordLogin && (
+        <Divider
+          label="Or continue with email"
+          labelPosition="center"
+          mt="xs"
+        />
+      )}
     </Stack>
   );
 }
