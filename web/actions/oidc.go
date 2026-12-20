@@ -23,12 +23,16 @@ var ErrNoAccountEmail = errors.New("the identity provider did not share a verifi
 // the provider's subject, then, once only, by a verified email address, which
 // links the existing account. Otherwise it creates one. Accounts are keyed by
 // (provider, sub) from then on, never by email, which a provider may change.
+// Each sign-in brings the profile picture up to date.
 func UserForLogin(ctx context.Context, provider string, profile *social.Profile) (models.User, error) {
 	user, err := model.Query[models.User]().
 		WhereEq("oidc_provider", provider).
 		WhereEq("oidc_subject", profile.ID).
 		First(ctx)
-	if err == nil || !db.IsNotFound(err) {
+	if err == nil {
+		return user, refreshAvatar(ctx, &user, profile)
+	}
+	if !db.IsNotFound(err) {
 		return user, err
 	}
 
@@ -39,7 +43,11 @@ func UserForLogin(ctx context.Context, provider string, profile *social.Profile)
 
 	user, err = model.Query[models.User]().WhereEq("email", email).First(ctx)
 	if err == nil {
-		return user, model.Update(ctx, &user, db.Values{"oidc_provider": provider, "oidc_subject": profile.ID})
+		if err := model.Update(ctx, &user, db.Values{"oidc_provider": provider, "oidc_subject": profile.ID}); err != nil {
+			return user, err
+		}
+
+		return user, refreshAvatar(ctx, &user, profile)
 	}
 	if !db.IsNotFound(err) {
 		return user, err
@@ -58,11 +66,32 @@ func UserForLogin(ctx context.Context, provider string, profile *social.Profile)
 		Email:           email,
 		EmailVerifiedAt: &now,
 		Password:        password,
+		Avatar:          avatarFor(profile),
 		OIDCProvider:    &provider,
 		OIDCSubject:     &profile.ID,
 	}
 
 	return user, model.Create(ctx, &user)
+}
+
+func refreshAvatar(ctx context.Context, user *models.User, profile *social.Profile) error {
+	avatar := avatarFor(profile)
+	if avatar == nil || (user.Avatar != nil && *user.Avatar == *avatar) {
+		return nil
+	}
+
+	return model.Update(ctx, user, db.Values{"avatar": *avatar})
+}
+
+// avatarFor is the provider's picture, if it gave one over https: anything
+// else would be mixed content, or not an image URL at all.
+func avatarFor(profile *social.Profile) *string {
+	avatar := strings.TrimSpace(profile.Avatar)
+	if !strings.HasPrefix(avatar, "https://") {
+		return nil
+	}
+
+	return &avatar
 }
 
 func nameFor(profile *social.Profile, email string) string {
