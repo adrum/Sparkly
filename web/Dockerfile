@@ -11,7 +11,10 @@
 #
 # Set MIGRATE_ON_START=true to run migrations before the server starts.
 
-FROM node:24-alpine AS assets
+# Assets and the binary build on the builder's own platform: the assets are
+# the same for every architecture, Go cross-compiles, and emulating either
+# step is slow and can crash the bundler's native code...
+FROM --platform=$BUILDPLATFORM node:24-alpine AS assets
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -20,7 +23,7 @@ COPY resources ./resources
 COPY public ./public
 RUN npm run build
 
-FROM golang:1.27-alpine AS binary
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS binary
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
