@@ -28,9 +28,12 @@ type Login struct {
 	Registration bool
 }
 
+// LoginProvider is one sign-in button. {NAME}_LABEL is the button's whole
+// text and {NAME}_LOGO an image URL or path for its icon.
 type LoginProvider struct {
 	Name  string `json:"name"`
 	Label string `json:"label"`
+	Logo  string `json:"logo"`
 }
 
 // Builds is where CI publishes builds and appcasts, and what Sparkly makes of
@@ -144,8 +147,12 @@ func loginProviders(env *config.Env) Login {
 		}
 
 		prefix := strings.ToUpper(strings.ReplaceAll(name, "-", "_"))
-		label := env.String(prefix+"_LABEL", strings.ToUpper(name[:1])+name[1:])
-		login.Providers = append(login.Providers, LoginProvider{Name: name, Label: label})
+		label := env.String(prefix+"_LABEL", "Continue with "+strings.ToUpper(name[:1])+name[1:])
+		login.Providers = append(login.Providers, LoginProvider{
+			Name:  name,
+			Label: label,
+			Logo:  env.String(prefix+"_LOGO", ""),
+		})
 	}
 
 	return login

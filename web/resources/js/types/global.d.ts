@@ -12,7 +12,7 @@ declare module '@inertiajs/core' {
       name: string;
       auth: Auth;
       sidebarOpen: boolean;
-      loginProviders: { name: string; label: string }[];
+      loginProviders: { name: string; label: string; logo: string }[];
       canRegister: boolean;
       [key: string]: unknown;
     };

@@ -19,7 +19,8 @@ func oidcClient(t *testing.T, user oidctest.User) (*oidctest.Provider, *laravelt
 
 	provider := oidctest.New(t, oidctest.WithUser(user))
 	env := provider.Env("acme")
-	env["ACME_LABEL"] = "Acme ID"
+	env["ACME_LABEL"] = "Sign in with Acme ID"
+	env["ACME_LOGO"] = "https://id.example.com/logo.svg"
 
 	return provider, tests.New(t, laraveltest.Env(env))
 }
@@ -29,7 +30,17 @@ func TestTheLoginPageOffersConfiguredProviders(t *testing.T) {
 
 	client.Get("/login").AssertOK().
 		AssertProp("loginProviders.0.name", "acme").
-		AssertProp("loginProviders.0.label", "Acme ID")
+		AssertProp("loginProviders.0.label", "Sign in with Acme ID").
+		AssertProp("loginProviders.0.logo", "https://id.example.com/logo.svg")
+}
+
+func TestAProviderWithoutALabelGetsADefault(t *testing.T) {
+	provider := oidctest.New(t, oidctest.WithUser(oidctest.User{Subject: "user-1"}))
+	client := tests.New(t, laraveltest.Env(provider.Env("acme")))
+
+	client.Get("/login").AssertOK().
+		AssertProp("loginProviders.0.label", "Continue with Acme").
+		AssertProp("loginProviders.0.logo", "")
 }
 
 func TestAnUnknownProviderIsNotFound(t *testing.T) {

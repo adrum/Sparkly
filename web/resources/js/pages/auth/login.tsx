@@ -25,6 +25,8 @@ export default function Login({ status, canResetPassword }: Props) {
       >
         {({ processing, errors }) => (
           <>
+            <LoginProviders />
+
             <div className="grid gap-6">
               <div className="grid gap-2">
                 <TextInput
@@ -94,8 +96,6 @@ export default function Login({ status, canResetPassword }: Props) {
                 Log in
               </Button>
             </div>
-
-            <LoginProviders />
 
             {canRegister && (
               <div className="text-center text-sm text-muted-foreground">
