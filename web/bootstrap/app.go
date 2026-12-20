@@ -44,6 +44,7 @@ func Options() laravel.Options {
 			if len(proxies) > 0 {
 				m.Proxies = proxies
 			}
+			m.Global.Append(cacheBuiltAssets{})
 
 			m.Replace(middleware.EncryptCookies{Except: []string{"appearance", "sidebar_state"}})
 
