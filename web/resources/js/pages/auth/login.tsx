@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 
 import { Button, Checkbox, PasswordInput, TextInput } from '@mantine/core';
 import { LoginProviders } from '@/components/login-providers';
@@ -13,6 +13,7 @@ interface Props {
 }
 
 export default function Login({ status, canResetPassword }: Props) {
+  const { canRegister } = usePage().props;
   return (
     <>
       <Head title="Log in" />
@@ -96,12 +97,14 @@ export default function Login({ status, canResetPassword }: Props) {
 
             <LoginProviders />
 
-            <div className="text-center text-sm text-muted-foreground">
-              Don't have an account?{' '}
-              <TextLink href={register()} tabIndex={5}>
-                Sign up
-              </TextLink>
-            </div>
+            {canRegister && (
+              <div className="text-center text-sm text-muted-foreground">
+                Don't have an account?{' '}
+                <TextLink href={register()} tabIndex={5}>
+                  Sign up
+                </TextLink>
+              </div>
+            )}
           </>
         )}
       </Form>

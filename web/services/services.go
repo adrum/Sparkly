@@ -22,6 +22,10 @@ type Services struct {
 // {PROVIDER}_* variables. {PROVIDER}_LABEL names the button.
 type Login struct {
 	Providers []LoginProvider
+	// Registration says whether people may sign up with an email and
+	// password. Turn it off when everyone signs in through a provider;
+	// a provider's first sign-in still creates the account.
+	Registration bool
 }
 
 type LoginProvider struct {
@@ -132,7 +136,7 @@ func trimSlashes(value string) string {
 }
 
 func loginProviders(env *config.Env) Login {
-	var login Login
+	login := Login{Registration: env.Bool("REGISTRATION_ENABLED", true)}
 	for _, name := range strings.Split(env.String("OIDC_PROVIDERS", ""), ",") {
 		name = strings.TrimSpace(name)
 		if name == "" {

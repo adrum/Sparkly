@@ -1,11 +1,13 @@
 package feature_test
 
 import (
+	"net/url"
 	"testing"
 
 	"github.com/adrum/laravel-go-openid-connect/oidctest"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/webtest"
 
 	"app/database/factories"
 	"app/models"
@@ -81,4 +83,24 @@ func TestALaterLoginFindsTheAccountBySubject(t *testing.T) {
 
 	client.AssertDatabaseCount("users", 1)
 	client.AssertDatabaseHas("users", db.Values{"id": linked.ID, "email": "old@example.com"})
+}
+
+func TestRegistrationCanBeTurnedOff(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"REGISTRATION_ENABLED": "false"}))
+
+	client.Get("/register").AssertNotFound()
+	client.Post("/register", url.Values{
+		"name":                  {"Someone"},
+		"email":                 {"someone@example.com"},
+		"password":              {"password"},
+		"password_confirmation": {"password"},
+	}).AssertNotFound()
+	client.Get("/login").AssertOK().AssertInertiaMatches(func(props *webtest.JSON) { props.Equals("canRegister", false).Etc() })
+}
+
+func TestRegistrationIsOpenByDefault(t *testing.T) {
+	client := tests.New(t)
+
+	client.Get("/register").AssertOK()
+	client.Get("/login").AssertInertiaMatches(func(props *webtest.JSON) { props.Equals("canRegister", true).Etc() })
 }

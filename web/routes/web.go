@@ -64,8 +64,10 @@ func guestRoutes(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
 		route.Post("/login", sessions.Store).Name("login.store")
 
-		route.Get("/register", registrations.Create).Name("register")
-		route.Post("/register", registrations.Store).Name("register.store")
+		route.Middleware(registrations.Open{}).Group(func(route *routing.Router) {
+			route.Get("/register", registrations.Create).Name("register")
+			route.Post("/register", registrations.Store).Name("register.store")
+		})
 
 		route.Get("/forgot-password", passwordresetlinks.Create).Name("password.request")
 		route.Post("/forgot-password", passwordresetlinks.Store).Name("password.email")
