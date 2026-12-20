@@ -12,13 +12,17 @@ struct SettingsView: View {
             Form {
                 Section {
                     ForEach(store.sources, id: \.self) { source in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(store.sourceTitles[source] ?? source.host() ?? "Index")
-                            Text(source.absoluteString)
-                                .font(.caption.monospaced())
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
+                        NavigationLink {
+                            SourceEditView(source: source)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(store.displayName(for: source))
+                                Text(source.absoluteString)
+                                    .font(.caption.monospaced())
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
                         }
                     }
                     .onDelete { offsets in
@@ -39,7 +43,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Index Sources")
                 } footer: {
-                    Text("A sparkley-index.json URL, or a site that serves one at its root. Swipe to remove one.")
+                    Text("A sparkley-index.json URL, or a site that serves one at its root. Tap one to rename or change it; swipe to remove it.")
                 }
 
                 Section {
@@ -56,7 +60,7 @@ struct SettingsView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Register This Device")
                                     if store.enrollmentURLs.count > 1 {
-                                        Text(store.sourceTitles[source] ?? source.host() ?? "")
+                                        Text(store.displayName(for: source))
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
                                     }

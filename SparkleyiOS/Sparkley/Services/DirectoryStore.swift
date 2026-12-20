@@ -7,8 +7,11 @@ import SparkleyUpdater
 @Observable
 final class DirectoryStore {
     private static let sourcesKey = "indexSources"
+    private static let namesKey = "indexSourceNames"
 
     private(set) var sources: [URL]
+    /// Names the user gave sources, in place of the index's own title.
+    private(set) var sourceNames: [URL: String]
     private(set) var apps: [DirectoryApp] = []
     private(set) var sourceErrors: [URL: String] = [:]
     private(set) var sourceTitles: [URL: String] = [:]
@@ -26,6 +29,11 @@ final class DirectoryStore {
 
         // Nothing is bundled: the app shows only the indexes its user adds.
         sources = (defaults.stringArray(forKey: Self.sourcesKey) ?? []).compactMap(URL.init(string:))
+        sourceNames = Dictionary(
+            ((defaults.dictionary(forKey: Self.namesKey) as? [String: String]) ?? [:])
+                .compactMap { key, name in URL(string: key).map { ($0, name) } },
+            uniquingKeysWith: { first, _ in first }
+        )
     }
 
     // MARK: Sources
@@ -34,27 +42,69 @@ final class DirectoryStore {
     /// `sparkley-index.json` there.
     @discardableResult
     func addSource(_ text: String) -> Bool {
-        var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.contains("://") { trimmed = "https://" + trimmed }
-
-        guard var url = URL(string: trimmed), url.host() != nil else { return false }
-        if url.pathExtension.lowercased() != "json" {
-            url = url.appending(path: "sparkley-index.json")
-        }
-        guard !sources.contains(url) else { return false }
+        guard let url = Self.indexURL(from: text), !sources.contains(url) else { return false }
 
         sources.append(url)
         saveSources()
         return true
     }
 
-    func removeSources(at offsets: IndexSet) {
-        for index in offsets.sorted(by: >) { sources.remove(at: index) }
+    /// Renames a source and points it at a new address, in place. An empty
+    /// name goes back to the index's own title. Fails when the address isn't
+    /// one, or another source already has it.
+    @discardableResult
+    func updateSource(_ source: URL, name: String, address: String) -> Bool {
+        guard let position = sources.firstIndex(of: source),
+              let url = Self.indexURL(from: address),
+              url == source || !sources.contains(url)
+        else { return false }
+
+        sources[position] = url
+        sourceNames[source] = nil
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty { sourceNames[url] = name }
+
         saveSources()
+        return true
+    }
+
+    func removeSource(_ source: URL) {
+        guard let position = sources.firstIndex(of: source) else { return }
+        removeSources(at: [position])
+    }
+
+    func removeSources(at offsets: IndexSet) {
+        for index in offsets.sorted(by: >) {
+            let source = sources.remove(at: index)
+            sourceNames[source] = nil
+        }
+        saveSources()
+    }
+
+    /// The user's name for a source, else the index's title, else its host.
+    func displayName(for source: URL) -> String {
+        sourceNames[source] ?? sourceTitles[source] ?? source.host() ?? "Index"
     }
 
     private func saveSources() {
         defaults.set(sources.map(\.absoluteString), forKey: Self.sourcesKey)
+        defaults.set(
+            Dictionary(uniqueKeysWithValues: sourceNames.map { ($0.key.absoluteString, $0.value) }),
+            forKey: Self.namesKey
+        )
+    }
+
+    /// An index address from what someone typed: https is assumed, and a site
+    /// root means the `sparkley-index.json` at it.
+    static func indexURL(from text: String) -> URL? {
+        var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.contains("://") { trimmed = "https://" + trimmed }
+
+        guard var url = URL(string: trimmed), url.host() != nil else { return nil }
+        if url.pathExtension.lowercased() != "json" {
+            url = url.appending(path: "sparkley-index.json")
+        }
+        return url
     }
 
     // MARK: Loading
