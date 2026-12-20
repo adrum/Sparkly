@@ -24,7 +24,16 @@ import (
 )
 
 func Options() laravel.Options {
+	// TRUSTED_PROXIES (comma-separated addresses or networks, or "*") names
+	// the proxies whose X-Forwarded-* headers say the visitor's address and
+	// scheme. Behind a TLS-terminating proxy this is what makes the app see
+	// https; without it every URL it builds starts with http...
+	var proxies []string
+
 	return laravel.Options{
+		Configure: func(cfg *config.Config, env *config.Env) {
+			proxies = env.List("TRUSTED_PROXIES")
+		},
 		Routes: laravel.Routes{
 			Web:      routes.Web,
 			API:      routes.API,
@@ -32,6 +41,10 @@ func Options() laravel.Options {
 			Health:   "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			if len(proxies) > 0 {
+				m.Proxies = proxies
+			}
+
 			m.Replace(middleware.EncryptCookies{Except: []string{"appearance", "sidebar_state"}})
 
 			m.Web.Append(auth.Session[models.User]{})
