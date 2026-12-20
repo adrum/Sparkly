@@ -88,6 +88,17 @@ export function detectDevice(): {
     return { platform: 'ios', version: `${ios[1]}.${ios[2]}` };
   }
 
+  // iPadOS Safari asks for desktop sites by default and says it's a Mac. A
+  // Mac has no touch screen, though, and Safari's version tracks iPadOS's.
+  if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) {
+    const safari = ua.match(/Version\/(\d+)\.(\d+)/);
+
+    return {
+      platform: 'ios',
+      version: safari ? `${safari[1]}.${safari[2]}` : null,
+    };
+  }
+
   const android = ua.match(/Android (\d+(?:\.\d+)?)/);
 
   if (android) {
