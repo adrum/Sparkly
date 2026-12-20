@@ -12,6 +12,11 @@ struct RootView: View {
             AppListView(selection: $selection, addSource: { showingSettings = true })
                 .navigationTitle("Sparkley")
                 .toolbar {
+                    if store.sources.count > 1 {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            FeedFilterMenu()
+                        }
+                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Settings", systemImage: "gearshape") { showingSettings = true }
                     }

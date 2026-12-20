@@ -15,7 +15,7 @@ struct AppListView: View {
 
     /// Apps grouped by the index they came from, in source order.
     private var groups: [(source: URL, apps: [DirectoryApp])] {
-        store.sources.compactMap { source in
+        store.visibleSources.compactMap { source in
             let apps = filtered.filter { $0.source == source }
             return apps.isEmpty ? nil : (source, apps)
         }
@@ -37,13 +37,13 @@ struct AppListView: View {
                         }
                     }
                 } header: {
-                    if store.sources.count > 1 {
-                        Text(store.sourceTitles[group.source] ?? group.source.host() ?? "Index")
+                    if store.visibleSources.count > 1 {
+                        Text(store.displayName(for: group.source))
                     }
                 }
             }
 
-            ForEach(store.sources.filter { store.sourceErrors[$0] != nil }, id: \.self) { source in
+            ForEach(store.visibleSources.filter { store.sourceErrors[$0] != nil }, id: \.self) { source in
                 Section {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
@@ -71,6 +71,15 @@ struct AppListView: View {
                     Text("Add the address of a Sparkley index to see its iPhone and iPad builds.")
                 } actions: {
                     Button("Add Index", action: addSource)
+                        .buttonStyle(.borderedProminent)
+                }
+            } else if store.visibleSources.isEmpty {
+                ContentUnavailableView {
+                    Label("All Feeds Hidden", systemImage: "line.3.horizontal.decrease.circle")
+                } description: {
+                    Text("Choose which feeds to show with the filter button.")
+                } actions: {
+                    Button("Show All Feeds") { store.showAllSources() }
                         .buttonStyle(.borderedProminent)
                 }
             } else if store.apps.isEmpty {

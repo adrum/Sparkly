@@ -98,3 +98,54 @@ private func build(_ ipa: String, minimum: String? = nil) throws -> SparkleyUpda
     store.removeSources(at: [0])
     #expect(store.sources.isEmpty)
 }
+
+@MainActor
+@Test func editingASourceRenamesItAndMovesItInPlace() throws {
+    let defaults = try #require(UserDefaults(suiteName: "SparkleyTests-\(UUID().uuidString)"))
+    let store = DirectoryStore(defaults: defaults)
+    store.addSource("one.example.com")
+    store.addSource("two.example.com")
+    let one = store.sources[0]
+
+    #expect(store.updateSource(one, name: "  Team Builds ", address: "three.example.com"))
+    let three = try #require(URL(string: "https://three.example.com/sparkley-index.json"))
+    #expect(store.sources.first == three)
+    #expect(store.displayName(for: three) == "Team Builds")
+
+    // Another source's address is taken, and a blank name goes back to the host.
+    #expect(!store.updateSource(three, name: "", address: "two.example.com"))
+    #expect(store.updateSource(three, name: "", address: three.absoluteString))
+    #expect(store.displayName(for: three) == "three.example.com")
+
+    // It all survives a relaunch.
+    store.updateSource(three, name: "Team", address: three.absoluteString)
+    let reloaded = DirectoryStore(defaults: defaults)
+    #expect(reloaded.sources.count == 2)
+    #expect(reloaded.displayName(for: three) == "Team")
+}
+
+@MainActor
+@Test func hiddenFeedsLeaveTheSidebarUntilShownAgain() throws {
+    let defaults = try #require(UserDefaults(suiteName: "SparkleyTests-\(UUID().uuidString)"))
+    let store = DirectoryStore(defaults: defaults)
+    store.addSource("one.example.com")
+    store.addSource("two.example.com")
+    let (one, two) = (store.sources[0], store.sources[1])
+
+    store.setVisible(false, for: one)
+    #expect(store.visibleSources == [two])
+    #expect(DirectoryStore(defaults: defaults).visibleSources == [two])
+
+    // Editing keeps it hidden; removing forgets it.
+    store.updateSource(one, name: "", address: "uno.example.com")
+    let uno = store.sources[0]
+    #expect(!store.isVisible(uno))
+
+    store.showAllSources()
+    #expect(store.visibleSources == [uno, two])
+
+    store.setVisible(false, for: uno)
+    store.removeSource(uno)
+    #expect(store.hiddenSources.isEmpty)
+    #expect(store.visibleSources == [two])
+}

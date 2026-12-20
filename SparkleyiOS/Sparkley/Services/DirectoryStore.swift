@@ -8,10 +8,14 @@ import SparkleyUpdater
 final class DirectoryStore {
     private static let sourcesKey = "indexSources"
     private static let namesKey = "indexSourceNames"
+    private static let hiddenKey = "hiddenIndexSources"
 
     private(set) var sources: [URL]
     /// Names the user gave sources, in place of the index's own title.
     private(set) var sourceNames: [URL: String]
+    /// Sources the sidebar leaves out. They still load, so Sparkley can
+    /// still find its own updates in them.
+    private(set) var hiddenSources: Set<URL>
     private(set) var apps: [DirectoryApp] = []
     private(set) var sourceErrors: [URL: String] = [:]
     private(set) var sourceTitles: [URL: String] = [:]
@@ -34,6 +38,7 @@ final class DirectoryStore {
                 .compactMap { key, name in URL(string: key).map { ($0, name) } },
             uniquingKeysWith: { first, _ in first }
         )
+        hiddenSources = Set((defaults.stringArray(forKey: Self.hiddenKey) ?? []).compactMap(URL.init(string:)))
     }
 
     // MARK: Sources
@@ -63,6 +68,7 @@ final class DirectoryStore {
         sourceNames[source] = nil
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if !name.isEmpty { sourceNames[url] = name }
+        if hiddenSources.remove(source) != nil { hiddenSources.insert(url) }
 
         saveSources()
         return true
@@ -77,6 +83,7 @@ final class DirectoryStore {
         for index in offsets.sorted(by: >) {
             let source = sources.remove(at: index)
             sourceNames[source] = nil
+            hiddenSources.remove(source)
         }
         saveSources()
     }
@@ -86,12 +93,33 @@ final class DirectoryStore {
         sourceNames[source] ?? sourceTitles[source] ?? source.host() ?? "Index"
     }
 
+    // MARK: Sidebar filter
+
+    var visibleSources: [URL] {
+        sources.filter { !hiddenSources.contains($0) }
+    }
+
+    func isVisible(_ source: URL) -> Bool {
+        !hiddenSources.contains(source)
+    }
+
+    func setVisible(_ visible: Bool, for source: URL) {
+        if visible { hiddenSources.remove(source) } else { hiddenSources.insert(source) }
+        saveSources()
+    }
+
+    func showAllSources() {
+        hiddenSources.removeAll()
+        saveSources()
+    }
+
     private func saveSources() {
         defaults.set(sources.map(\.absoluteString), forKey: Self.sourcesKey)
         defaults.set(
             Dictionary(uniqueKeysWithValues: sourceNames.map { ($0.key.absoluteString, $0.value) }),
             forKey: Self.namesKey
         )
+        defaults.set(hiddenSources.map(\.absoluteString), forKey: Self.hiddenKey)
     }
 
     /// An index address from what someone typed: https is assumed, and a site
