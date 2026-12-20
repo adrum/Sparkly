@@ -4,6 +4,7 @@ import { AppIcon } from '@/components/sparkly/app-icon';
 import { DeviceManager } from '@/components/sparkly/device-manager';
 import { PlatformBadge } from '@/components/sparkly/platform-badge';
 import { PushToggle } from '@/components/sparkly/push-toggle';
+import { SourceCard } from '@/components/sparkly/source-card';
 import { formatRelative } from '@/lib/sparkly';
 import { index, show } from '@/routes/catalog';
 import { Head, Link } from '@inertiajs/react';
@@ -13,10 +14,12 @@ export default function CatalogIndex({
   apps,
   devices,
   pushPublicKey,
+  indexURL,
 }: {
   apps: App.Data.Sparkly.ApplicationData[];
   devices: App.Data.Sparkly.DeviceData[];
   pushPublicKey: string | null;
+  indexURL: string | null;
 }) {
   return (
     <>
@@ -91,6 +94,7 @@ export default function CatalogIndex({
               deviceId={devices[0]?.id ?? null}
             />
             <DeviceManager devices={devices} />
+            {indexURL && <SourceCard url={indexURL} />}
           </Stack>
         </div>
       </div>

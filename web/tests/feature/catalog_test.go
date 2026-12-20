@@ -2,10 +2,13 @@ package feature_test
 
 import (
 	"net/url"
+	"strings"
 	"testing"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+
+	"go.laravel.com/webtest"
 
 	"app/database/factories"
 	"app/models"
@@ -223,4 +226,14 @@ func TestTheCatalogMarksWatchedApps(t *testing.T) {
 	watch(t, client, tester, app)
 
 	client.ActingAs(&tester).Get("/apps").AssertOK().AssertProp("apps.0.isWatched", true)
+}
+
+func TestTheCatalogOffersTheIndexAsASparkleySource(t *testing.T) {
+	client := tests.New(t)
+	tester := client.Create(factories.User)
+
+	client.ActingAs(&tester).Get("/apps").AssertOK().
+		AssertInertiaMatches(func(props *webtest.JSON) {
+			props.Where("indexURL", func(url string) bool { return strings.HasSuffix(url, "sparkley-index.json") }).Etc()
+		})
 }

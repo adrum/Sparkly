@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 	"app/services"
 	"app/support/present"
@@ -49,6 +50,7 @@ func Index(r *web.Request) *web.Response {
 		"apps":          presented,
 		"devices":       devices,
 		"pushPublicKey": pushKey,
+		"indexURL":      actions.PublicURL(r, services.From(r).Builds.IndexKey),
 	})
 }
 
