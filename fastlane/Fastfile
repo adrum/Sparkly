@@ -497,6 +497,8 @@ platform :ios do
       git_url: adhoc_env("MATCH_GIT_URL"),
       readonly: ENV["MATCH_READONLY"] == "1",
       skip_provisioning_profiles: false,
+      # Devices Sparkly registers with Apple join the profile on the next build.
+      force_for_new_devices: true,
       api_key: api_key
     )
     profile = "match AdHoc #{bundle_id}"
