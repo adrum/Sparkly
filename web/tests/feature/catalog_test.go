@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/webtest"
 
 	"app/database/factories"
@@ -235,5 +236,15 @@ func TestTheCatalogOffersTheIndexAsASparkleySource(t *testing.T) {
 	client.ActingAs(&tester).Get("/apps").AssertOK().
 		AssertInertiaMatches(func(props *webtest.JSON) {
 			props.Where("indexURL", func(url string) bool { return strings.HasSuffix(url, "sparkley-index.json") }).Etc()
+		})
+}
+
+func TestTheIndexSitsUnderThePrefixByDefault(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"SPARKLY_PREFIX": "/sparkly/"}))
+	tester := client.Create(factories.User)
+
+	client.ActingAs(&tester).Get("/apps").AssertOK().
+		AssertInertiaMatches(func(props *webtest.JSON) {
+			props.Where("indexURL", func(url string) bool { return strings.HasSuffix(url, "/sparkly/sparkley-index.json") }).Etc()
 		})
 }

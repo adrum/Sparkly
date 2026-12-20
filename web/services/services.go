@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"path"
 	"strings"
 	"time"
 
@@ -98,13 +99,16 @@ func (a AppStoreConnect) IsConfigured() bool {
 func New(env *config.Env, app *laravel.App) Services {
 	appName := env.String("APP_NAME", "Sparkly")
 
+	prefix := trimSlashes(env.String("SPARKLY_PREFIX", ""))
+
 	return Services{
 		Login: loginProviders(env),
 		Builds: Builds{
 			Disk:         env.String("SPARKLY_DISK", "s3"),
-			Prefix:       trimSlashes(env.String("SPARKLY_PREFIX", "")),
+			Prefix:       prefix,
 			PublishIndex: env.Bool("SPARKLY_PUBLISH_INDEX", true),
-			IndexKey:     env.String("SPARKLY_INDEX_KEY", "sparkley-index.json"),
+			// The index sits beside the apps it lists, as the static site has it.
+			IndexKey:     env.String("SPARKLY_INDEX_KEY", path.Join(prefix, "sparkley-index.json")),
 			IndexTitle:   env.String("SPARKLY_INDEX_TITLE", "Sparkly Builds"),
 			ManifestTTL:  time.Duration(env.Int("SPARKLY_MANIFEST_TTL", 15)) * time.Minute,
 			ArtifactTTL:  time.Duration(env.Int("SPARKLY_ARTIFACT_TTL", 15)) * time.Minute,
