@@ -1,0 +1,10 @@
+// Local signing settings (NOT checked into version control).
+// Copy this file to Local.xcconfig and fill in your values.
+
+// Your Apple Developer Team ID
+// Find at: https://developer.apple.com/account -> Membership -> Team ID
+DEVELOPMENT_TEAM = XXXXXXXXXX
+
+// The bundle id you sign the app under. An index that lists this id is how
+// the installed app finds its own updates.
+SPARKLY_BUNDLE_ID = com.example.sparkly

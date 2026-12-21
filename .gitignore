@@ -56,5 +56,5 @@ Package.resolved
 AuthKey_*.p8
 fastlane/.env*
 
-# iOS app: XcodeGen generates the project from SparkleyiOS/project.yml
-SparkleyiOS/Sparkley.xcodeproj/
+# iOS app: XcodeGen generates the project from SparklyiOS/project.yml
+SparklyiOS/Sparkly.xcodeproj/

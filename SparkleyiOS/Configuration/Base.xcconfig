@@ -1,8 +1,0 @@
-// Shared settings for the iOS app. Account-specific values (the team that
-// signs it and its bundle id) live in Local.xcconfig beside this file, which
-// git ignores. Copy Local.xcconfig.example to Local.xcconfig and fill it in.
-
-CODE_SIGN_STYLE = Automatic
-SPARKLEY_BUNDLE_ID = com.example.sparkley
-
-#include? "Local.xcconfig"
