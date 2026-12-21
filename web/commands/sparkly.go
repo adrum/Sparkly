@@ -48,7 +48,7 @@ func (s *Sync) Run(ctx context.Context, c *console.Console) error {
 	return nil
 }
 
-// PublishIndex regenerates sparkley-index.json without a full sync.
+// PublishIndex regenerates sparkly-index.json without a full sync.
 type PublishIndex struct{}
 
 func (*PublishIndex) Name() string        { return "sparkly:publish-index" }

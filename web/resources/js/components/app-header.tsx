@@ -32,7 +32,7 @@ const mainNavItems: NavItem[] = [
 const rightNavItems: (NavItem & { icon: Icon })[] = [
   {
     title: 'Repository',
-    href: 'https://github.com/adrum/Sparkley',
+    href: 'https://github.com/adrum/Sparkly',
     icon: IconBrandGithub,
   },
 ];

@@ -41,7 +41,7 @@ const adminNavItems: NavItem[] = [
 const footerNavItems: NavItem[] = [
   {
     title: 'Repository',
-    href: 'https://github.com/adrum/Sparkley',
+    href: 'https://github.com/adrum/Sparkly',
     icon: IconBrandGithub,
   },
 ];

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"path"
 
 	"go.laravel.com/model"
 	"go.laravel.com/storage"
@@ -14,7 +15,7 @@ import (
 	"app/services"
 )
 
-// Index is sparkley-index.json, in the schema SPEC.md "Generated index" fixes.
+// Index is sparkly-index.json, in the schema SPEC.md "Generated index" fixes.
 type Index struct {
 	Version             int          `json:"version"`
 	Title               string       `json:"title"`
@@ -63,8 +64,16 @@ func PublishIndex(ctx context.Context) (Index, error) {
 		return index, err
 	}
 
-	if err := storage.Use(settings.Disk).Put(ctx, settings.IndexKey, body); err != nil {
-		return index, fmt.Errorf("writing %s: %w", settings.IndexKey, err)
+	keys := []string{settings.IndexKey}
+	// Clients from before the rename look for the old name beside it.
+	if path.Base(settings.IndexKey) == "sparkly-index.json" {
+		keys = append(keys, path.Join(path.Dir(settings.IndexKey), "sparkley-index.json"))
+	}
+
+	for _, key := range keys {
+		if err := storage.Use(settings.Disk).Put(ctx, key, body); err != nil {
+			return index, fmt.Errorf("writing %s: %w", key, err)
+		}
 	}
 
 	return index, nil

@@ -108,7 +108,7 @@ func New(env *config.Env, app *laravel.App) Services {
 			Prefix:       prefix,
 			PublishIndex: env.Bool("SPARKLY_PUBLISH_INDEX", true),
 			// The index sits beside the apps it lists, as the static site has it.
-			IndexKey:     env.String("SPARKLY_INDEX_KEY", path.Join(prefix, "sparkley-index.json")),
+			IndexKey:     env.String("SPARKLY_INDEX_KEY", path.Join(prefix, "sparkly-index.json")),
 			IndexTitle:   env.String("SPARKLY_INDEX_TITLE", "Sparkly Builds"),
 			ManifestTTL:  time.Duration(env.Int("SPARKLY_MANIFEST_TTL", 15)) * time.Minute,
 			ArtifactTTL:  time.Duration(env.Int("SPARKLY_ARTIFACT_TTL", 15)) * time.Minute,

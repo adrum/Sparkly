@@ -9,17 +9,17 @@ import {
 import { IconCheck, IconCopy } from '@tabler/icons-react';
 
 /**
- * The index URL to add as a source in the Sparkley app, so these builds show
+ * The index URL to add as a source in the Sparkly app, so these builds show
  * up there too.
  */
 export function SourceCard({ url }: { url: string }) {
   return (
     <Card withBorder padding="md" radius="md">
       <Text fw={600} size="sm">
-        Sparkley source
+        Sparkly source
       </Text>
       <Text size="sm" c="dimmed" mt={4}>
-        Add this URL as an index source in the Sparkley app's settings to get
+        Add this URL as an index source in the Sparkly app's settings to get
         these builds there.
       </Text>
       <Group gap="xs" mt="sm" wrap="nowrap">

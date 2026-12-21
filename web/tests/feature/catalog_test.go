@@ -229,13 +229,13 @@ func TestTheCatalogMarksWatchedApps(t *testing.T) {
 	client.ActingAs(&tester).Get("/apps").AssertOK().AssertProp("apps.0.isWatched", true)
 }
 
-func TestTheCatalogOffersTheIndexAsASparkleySource(t *testing.T) {
+func TestTheCatalogOffersTheIndexAsASparklySource(t *testing.T) {
 	client := tests.New(t)
 	tester := client.Create(factories.User)
 
 	client.ActingAs(&tester).Get("/apps").AssertOK().
 		AssertInertiaMatches(func(props *webtest.JSON) {
-			props.Where("indexURL", func(url string) bool { return strings.HasSuffix(url, "sparkley-index.json") }).Etc()
+			props.Where("indexURL", func(url string) bool { return strings.HasSuffix(url, "sparkly-index.json") }).Etc()
 		})
 }
 
@@ -245,6 +245,6 @@ func TestTheIndexSitsUnderThePrefixByDefault(t *testing.T) {
 
 	client.ActingAs(&tester).Get("/apps").AssertOK().
 		AssertInertiaMatches(func(props *webtest.JSON) {
-			props.Where("indexURL", func(url string) bool { return strings.HasSuffix(url, "/sparkly/sparkley-index.json") }).Etc()
+			props.Where("indexURL", func(url string) bool { return strings.HasSuffix(url, "/sparkly/sparkly-index.json") }).Etc()
 		})
 }

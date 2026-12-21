@@ -73,7 +73,7 @@ func syncCatalog(t *testing.T, client *laraveltest.Client) actions.SyncResult {
 func publishedIndex(t *testing.T, client *laraveltest.Client) actions.Index {
 	t.Helper()
 
-	contents, err := storage.Use("public").Get(client.Context(), "sparkley-index.json")
+	contents, err := storage.Use("public").Get(client.Context(), "sparkly-index.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -455,4 +455,23 @@ func TestSyncDoesNotNotifyAnyoneNotWatching(t *testing.T) {
 	syncCatalog(t, client)
 
 	queued.AssertNotPushed[actions.SendPush]()
+}
+
+func TestTheIndexIsAlsoWrittenUnderItsOldName(t *testing.T) {
+	client := tests.New(t)
+	publishFeed(t, client, "com.example.myapp", models.IOSDevice, item("1", "MyApp.ipa"))
+
+	syncCatalog(t, client)
+
+	current, err := storage.Use("public").Get(client.Context(), "sparkly-index.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy, err := storage.Use("public").Get(client.Context(), "sparkley-index.json")
+	if err != nil {
+		t.Fatalf("clients from before the rename find no index: %v", err)
+	}
+	if string(current) != string(legacy) {
+		t.Error("the two index files differ")
+	}
 }

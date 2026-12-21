@@ -1,6 +1,6 @@
 import type { SVGAttributes } from 'react';
 
-/** The sparkle from Sparkley's app icon. */
+/** The sparkle from Sparkly's app icon. */
 export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
   return (
     <svg
