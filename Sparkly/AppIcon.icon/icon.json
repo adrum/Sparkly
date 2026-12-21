@@ -5,12 +5,12 @@
       "blur-material" : null,
       "layers" : [
         {
-          "image-name" : "sparkley_layer_sparkle.svg",
-          "name" : "sparkley_layer_sparkle"
+          "image-name" : "sparkly_layer_sparkle.svg",
+          "name" : "sparkly_layer_sparkle"
         },
         {
-          "image-name" : "sparkley_layer_devices 3.svg",
-          "name" : "sparkley_layer_devices 3",
+          "image-name" : "sparkly_layer_devices 3.svg",
+          "name" : "sparkly_layer_devices 3",
           "position" : {
             "scale" : 1,
             "translation-in-points" : [
@@ -21,8 +21,8 @@
         },
         {
           "hidden" : true,
-          "image-name" : "sparkley_layer_bg_stars.svg",
-          "name" : "sparkley_layer_bg_stars",
+          "image-name" : "sparkly_layer_bg_stars.svg",
+          "name" : "sparkly_layer_bg_stars",
           "position" : {
             "scale" : 1,
             "translation-in-points" : [
@@ -32,8 +32,8 @@
           }
         },
         {
-          "image-name" : "sparkley_layer_background 2.svg",
-          "name" : "sparkley_layer_background 2"
+          "image-name" : "sparkly_layer_background 2.svg",
+          "name" : "sparkly_layer_background 2"
         }
       ],
       "lighting" : "individual",

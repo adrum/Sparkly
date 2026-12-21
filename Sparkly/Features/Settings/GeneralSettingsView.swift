@@ -164,7 +164,7 @@ struct IndexSourceEditorSheet: View {
             Form {
                 TextField("Name", text: $name, prompt: Text("My Team's Builds"))
 
-                TextField("URL", text: $urlString, prompt: Text("https://example.com/sparkley-index.json"))
+                TextField("URL", text: $urlString, prompt: Text("https://example.com/sparkly-index.json"))
 
                 if !urlString.isEmpty && !isValid {
                     Label("Please enter a valid HTTP, HTTPS, or file URL", systemImage: "exclamationmark.triangle")

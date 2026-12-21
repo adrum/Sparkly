@@ -14,7 +14,7 @@ struct AppCommands: Commands {
         }
 
         CommandGroup(replacing: .help) {
-            Link("Sparkly Help", destination: URL(string: "https://github.com/sparkley/sparkley")!)
+            Link("Sparkly Help", destination: URL(string: "https://github.com/adrum/Sparkly")!)
         }
     }
 }
