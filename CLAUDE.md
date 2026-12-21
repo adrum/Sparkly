@@ -506,7 +506,7 @@ Use `@Environment` for shared services:
 @main
 struct SparklyApp: App {
     @State private var indexService = AppIndexService(
-        indexURL: URL(string: "https://builds.example.com/sparkley-index.json")!
+        indexURL: URL(string: "https://builds.example.com/sparkly-index.json")!
     )
     @State private var downloadManager = DownloadManager()
     @State private var deviceManager = DeviceManager()
@@ -662,5 +662,5 @@ Settings should allow:
 - EdDSA signature verification for downloads
 - Notification on new builds (polling or background refresh)
 - Menu bar mode for quick access
-- Deep link support (`sparkley://install?app=com.example.app&version=1.2.3`)
+- Deep link support (`sparkly://install?app=com.example.app&version=1.2.3`)
 - Delta updates (if appcast includes delta enclosures)

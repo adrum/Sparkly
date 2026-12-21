@@ -1,6 +1,6 @@
 # Sparkly bucket layout & filename spec
 
-The **Sparkley Mac app is the primary client**; its conventions are canonical.
+The **Sparkly Mac app is the primary client**; its conventions are canonical.
 The web directory (PWA) and any other consumer follow them. Publishers (CI
 lanes, scripts) write artifacts and appcasts; Sparkly reads them and generates
 the index and OTA manifests.
@@ -19,7 +19,7 @@ the format; they never change it.
 
 ```
 <bucket>/[<SPARKLY_PREFIX>/]
-├── sparkley-index.json               ← DO NOT WRITE. Sparkly generates this.
+├── sparkly-index.json               ← DO NOT WRITE. Sparkly generates this.
 │
 └── <app-slug>/                       ← one directory per app; dir name is the app's stable ID
     ├── app.json                      (optional) metadata sidecar
@@ -55,7 +55,7 @@ the format; they never change it.
 5. **Only these five filenames are read.** Any other `appcast-*.xml` is
    ignored — use `<sparkle:channel>` inside a feed for tracks (beta, nightly),
    not new filenames.
-6. **Never write `sparkley-index.json`.** Sparkly regenerates and overwrites
+6. **Never write `sparkly-index.json`.** Sparkly regenerates and overwrites
    it after every sync.
 7. Deleting an item from an appcast removes that build from the directory;
    deleting the app directory removes the app. Artifacts are the publisher's
@@ -69,7 +69,7 @@ silently dropped:
 
 | Feed | Allowed enclosure extensions | Installable via PWA |
 |---|---|---|
-| `appcast.xml` | `.zip`, `.app.zip` (must contain one `.app`) | no — Mac clients (Sparkley) only |
+| `appcast.xml` | `.zip`, `.app.zip` (must contain one `.app`) | no — Mac clients (Sparkly) only |
 | `appcast-device.xml` | `.ipa` | **yes** — OTA via generated manifest |
 | `appcast-android.xml` | `.apk` | yes — direct download |
 | `appcast-android-emulator.xml` | `.apk` | no — Mac clients only |
@@ -189,10 +189,15 @@ First match wins: `icon.png` → `icon@2x.png` → `icon.webp`, at the app
 directory root. Square, 512×512 or larger. Also used as the OTA install
 display image — one large square PNG covers both.
 
-## Generated index (`sparkley-index.json`)
+## Generated index (`sparkly-index.json`)
 
-Written in the **Sparkley Mac app's index schema**, so the Mac app and the PWA
+Written in the **Sparkly Mac app's index schema**, so the Mac app and the PWA
 consume identical data:
+
+> Earlier releases called this file `sparkley-index.json`. Generators write
+> the same index under both names, and the iPhone and iPad app falls back to
+> the old name when a site has only that, so sites and installed clients from
+> before the rename keep working.
 
 ```json
 {
@@ -249,7 +254,7 @@ it may still point the field at a Sparkly deployment.
 
 ### Who writes it
 
-The rule that publishers never write `sparkley-index.json` is about not
+The rule that publishers never write `sparkly-index.json` is about not
 fighting over one object: where the Sparkly web service scans a bucket, it
 owns that file and overwrites it on every sync, so a second writer would lose.
 
@@ -285,8 +290,8 @@ appcast write is a single object put: no multipart, no rename dance.
 ## Reference publishers
 
 Fastlane lanes of this shape (`fastlane ios sim`,
-`fastlane ios device`) implement this spec: `SPARKLEY_PREFIX` env (default
-`sparkley`) → `<slug>/appcast.xml` + `<slug>/appcast-device.xml` + `builds/`,
+`fastlane ios device`) implement this spec: `SPARKLY_PREFIX` env (default
+`sparkly`) → `<slug>/appcast.xml` + `<slug>/appcast-device.xml` + `builds/`,
 relative enclosures, deterministic guids, `sparkly:bundleIdentifier` on
 device items, 20-item merged history, artifact-first ordering, R2 or S3
 auto-detected from the environment.

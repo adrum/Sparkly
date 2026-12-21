@@ -7,8 +7,8 @@ It started as a Mac app for shipping builds to simulators, and that is still its
 | | What it's for | Where |
 | --- | --- | --- |
 | **Sparkly for Mac** | Install builds on iOS Simulators, Android Emulators and connected devices | [`Sparkly/`](Sparkly) |
-| **Sparkley for iPhone and iPad** | Browse an index and install ad-hoc builds over the air, on the device itself | [`SparkleyiOS/`](SparkleyiOS) |
-| **SparkleyUpdater** | A Swift package that lets your own ad-hoc iOS app update itself | [`SparkleyUpdater/`](SparkleyUpdater) |
+| **Sparkly for iPhone and iPad** | Browse an index and install ad-hoc builds over the air, on the device itself | [`SparklyiOS/`](SparklyiOS) |
+| **SparklyUpdater** | A Swift package that lets your own ad-hoc iOS app update itself | [`SparklyUpdater/`](SparklyUpdater) |
 | **Web service** | A self-hosted service: syncs your builds bucket, serves a tester web app, OTA installs, push notifications and device registration | [`web/`](web) |
 | **Static site** | The same install page with no server, for any static host or bucket | [`examples/static-site/`](examples/static-site) |
 | **The format** | Bucket layout, feed filenames, appcast fields and the index schema | [`SPEC.md`](SPEC.md) |
@@ -32,7 +32,7 @@ Building mobile apps means constantly testing new builds across simulators, emul
 
 ### Testers (iPhone and iPad)
 
-1. Install Sparkley on the device from your team's install page
+1. Install Sparkly on the device from your team's install page
 2. Add your team's index URL in **Settings**; nothing is bundled
 3. Tap **Install** on a build. iOS asks to confirm, then installs it from the Home Screen
 
@@ -57,21 +57,21 @@ Ad-hoc builds only install on devices registered in the build's provisioning pro
 
 Requires macOS 14 (Sonoma) or later, Xcode for iOS Simulator and device support, and the Android SDK with `platform-tools` and `emulator` for Android.
 
-## Sparkley for iPhone and iPad
+## Sparkly for iPhone and iPad
 
 A SwiftUI app (iOS 17+) for testers: browse every app in the indexes you add, see each build's version, date, size and release notes, filter by channel, and install over the air with iOS's own `itms-services` installer. It refuses builds that need a newer iOS, and warns about anything iOS would silently ignore, such as a manifest served over plain http.
 
-When an index lists Sparkley itself, the app offers its own updates, so it can be distributed through the same feed it reads.
+When an index lists Sparkly itself, the app offers its own updates, so it can be distributed through the same feed it reads.
 
-## SparkleyUpdater
+## SparklyUpdater
 
-A dependency-free Swift package for your own ad-hoc iOS app: it reads the app's `appcast-device.xml`, applies the same ordering and channel rules as the clients, and offers newer builds with a single view modifier. The update code compiles only into Debug builds, so App Store builds carry none of it. See [its README](SparkleyUpdater/README.md).
+A dependency-free Swift package for your own ad-hoc iOS app: it reads the app's `appcast-device.xml`, applies the same ordering and channel rules as the clients, and offers newer builds with a single view modifier. The update code compiles only into Debug builds, so App Store builds carry none of it. See [its README](SparklyUpdater/README.md).
 
 ## Web service
 
 A self-hosted Go service ([Laravel for Go](https://go.laravel.com), Inertia, React and Mantine) for teams that want more than static files:
 
-- **Syncs a builds bucket** (S3, R2, Garage or any S3-compatible store) on a schedule and publishes the `sparkley-index.json` the clients read
+- **Syncs a builds bucket** (S3, R2, Garage or any S3-compatible store) on a schedule and publishes the `sparkly-index.json` the clients read
 - **A tester web app**, installable as a PWA: browse apps and builds, install over the air with short-lived signed links, and get push notifications for new builds of the apps you watch
 - **Device registration:** a tester registers an iPhone or iPad from Safari, iOS reports its UDID, and with an App Store Connect API key the device is added to your team, so the next build includes it
 - **Admin pages** for apps, devices, install history and the published index
@@ -90,7 +90,7 @@ Set `MIGRATE_ON_START=true` to migrate before the web process starts. It needs P
 
 ## Static site
 
-No server at all: [`examples/static-site/`](examples/static-site) is an install page plus two scripts. `publish-ios.mjs` adds an ad-hoc `.ipa` to the site (feed item, OTA manifest, icon), and `build-manifest.mjs` regenerates the page's app list and `sparkley-index.json`. Upload the result to any static host or bucket; iPhones install straight from the page.
+No server at all: [`examples/static-site/`](examples/static-site) is an install page plus two scripts. `publish-ios.mjs` adds an ad-hoc `.ipa` to the site (feed item, OTA manifest, icon), and `build-manifest.mjs` regenerates the page's app list and `sparkly-index.json`. Upload the result to any static host or bucket; iPhones install straight from the page.
 
 ## Creating a Sparkly Index
 
@@ -199,7 +199,7 @@ Feeds and builds can live anywhere reachable over https. The layout every client
 
 ```
 <bucket or site>/
-├── sparkley-index.json               generated: don't hand-edit if a service or script owns it
+├── sparkly-index.json               generated: don't hand-edit if a service or script owns it
 └── acme-app/
     ├── app.json                      optional: name, bundle_id, description
     ├── icon.png                      optional
@@ -216,8 +216,8 @@ Upload artifacts before the appcast that points at them, so a feed never lists a
 [`fastlane/Fastfile`](fastlane/Fastfile) has the lanes this repo ships its own apps with, as examples for yours:
 
 - `fastlane mac release_signed`: a Developer ID-signed, notarized Mac release on GitHub (`fastlane mac release` for an unsigned one), plus `fastlane mac generate_appcast` for its Sparkle feed
-- `fastlane ios publish`: Sparkley for iPhone and iPad, development-signed, into a local static site checkout (`APPS_SITE_PATH`)
-- `fastlane ios adhoc --env <name>`: Sparkley signed by another team under its own bundle id, through fastlane match, published to a static site in a bucket. Everything team-specific comes from a git-ignored `fastlane/.env.<name>`.
+- `fastlane ios publish`: Sparkly for iPhone and iPad, development-signed, into a local static site checkout (`APPS_SITE_PATH`)
+- `fastlane ios adhoc --env <name>`: Sparkly signed by another team under its own bundle id, through fastlane match, published to a static site in a bucket. Everything team-specific comes from a git-ignored `fastlane/.env.<name>`.
 
 ## Building from Source
 
@@ -227,8 +227,8 @@ cd Sparkly
 ```
 
 - **Mac app:** copy `Sparkly/Configuration/Local.xcconfig.example` to `Local.xcconfig` and set your team and bundle id, then open `Sparkly.xcodeproj` and run with ⌘R.
-- **iPhone and iPad app:** copy `SparkleyiOS/Configuration/Local.xcconfig.example` to `Local.xcconfig`, then run `xcodegen generate` in `SparkleyiOS/` and open `Sparkley.xcodeproj`.
-- **SparkleyUpdater:** `swift test` in `SparkleyUpdater/`.
+- **iPhone and iPad app:** copy `SparklyiOS/Configuration/Local.xcconfig.example` to `Local.xcconfig`, then run `xcodegen generate` in `SparklyiOS/` and open `Sparkly.xcodeproj`.
+- **SparklyUpdater:** `swift test` in `SparklyUpdater/`.
 - **Web service:** see [`web/`](web). With Go, Node and PostgreSQL: `cp .env.example .env`, `go run . key:generate`, `go run . migrate`, then `npm install` and `npm run dev`. Tests: `go test ./...`.
 
 Account details (team IDs, bundle ids, keys) live in git-ignored `Local.xcconfig` and `.env` files, never in the repository.

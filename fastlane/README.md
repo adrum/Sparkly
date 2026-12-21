@@ -124,7 +124,7 @@ The build number is the commit count, so each published build is higher than the
 [bundle exec] fastlane ios adhoc
 ```
 
-Build an ad-hoc Sparkley for another team (match) and publish it to a static site
+Build an ad-hoc Sparkly for another team (match) and publish it to a static site
 
 Run with --env <name> to load fastlane/.env.<name>; see the comment above the lane
 
