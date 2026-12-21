@@ -4,16 +4,16 @@
 // this after any publish (locally, or in CI against a synced bucket).
 //
 // A folder is an app when it holds at least one of these feeds. All are plain
-// Sparkle 2 appcasts; the filename says what the enclosures are (Sparkley's
-// convention, see Sparkley's SPEC.md "Artifacts"):
+// Sparkle 2 appcasts; the filename says what the enclosures are (Sparkly's
+// convention, see Sparkly's SPEC.md "Artifacts"):
 //
-//   appcast.xml                   Mac app (Sparkle), or iOS Simulator (Sparkley) — see below
+//   appcast.xml                   Mac app (Sparkle), or iOS Simulator (Sparkly) — see below
 //   appcast-device.xml            iOS device, ad-hoc .ipa, installable over the air
 //   appcast-android.xml           Android device .apk
 //   appcast-android-emulator.xml  Android emulator .apk
 //   appcast-android-aab.xml       Android bundle .aab, download only
 //
-// appcast.xml is a Mac app unless the folder also has a Sparkley feed, or
+// appcast.xml is a Mac app unless the folder also has a Sparkly feed, or
 // app.json sets "platform": "ios" — then it's the iOS Simulator feed.
 //
 // Optional, beside the feeds:
@@ -22,9 +22,10 @@
 //   index.html              a details page (e.g. Ursa's download page)
 //   app/*-latest.dmg        first-install download for a Mac app
 //
-// Also writes <root>/sparkley-index.json for the Sparkly Mac app when given
-// --base-url (or $APPS_PUBLIC_URL), the site's public https address. This
-// script is that index's only writer; see writeSparkleyIndex below.
+// Also writes <root>/sparkly-index.json for the Sparkly apps when given
+// --base-url (or $APPS_PUBLIC_URL), the site's public https address, and the
+// same file as sparkley-index.json, the name clients from before the rename
+// look for. This script is that index's only writer; see writeSparklyIndex.
 //
 // Usage: node scripts/build-manifest.mjs [root=public] [--watch]
 //          [--base-url https://…] [--title "Builds"] [--enroll-url https://…]
@@ -52,11 +53,12 @@ const watching = opts.watch;
 const root = resolve(positionals[0] ?? "public");
 const appsDir = join(root, "apps");
 const out = join(appsDir, "apps.json");
-const sparkleyOut = join(root, "sparkley-index.json");
+const sparklyOut = join(root, "sparkly-index.json");
+const legacySparklyOut = join(root, "sparkley-index.json");
 // Sparkly decodes index URLs with plain URL(string:), so they must be absolute.
 const baseUrl = (opts["base-url"] ?? process.env.APPS_PUBLIC_URL)?.replace(/\/+$/, "");
 
-const SPARKLEY_FEEDS = {
+const SPARKLY_FEEDS = {
   "appcast-device.xml": { kind: "ios-device", platform: "ios" },
   "appcast-android.xml": { kind: "android-device", platform: "android" },
   "appcast-android-emulator.xml": { kind: "android-emulator", platform: "android" },
@@ -81,7 +83,7 @@ function build() {
     const files = new Set(readdirSync(dir));
 
     const feeds = [];
-    for (const [file, info] of Object.entries(SPARKLEY_FEEDS)) {
+    for (const [file, info] of Object.entries(SPARKLY_FEEDS)) {
       if (files.has(file)) feeds.push({ ...info, url: `${slug}/${file}` });
     }
     const meta = files.has("app.json") ? readJson(join(dir, "app.json")) : {};
@@ -116,8 +118,8 @@ function build() {
   writeFileSync(out, JSON.stringify({ generated: new Date().toISOString(), apps }, null, 2) + "\n");
   console.log(`wrote ${out} (${apps.length} app${apps.length === 1 ? "" : "s"})`);
 
-  if (baseUrl) writeSparkleyIndex(apps);
-  else console.warn("skipping sparkley-index.json: pass --base-url (or set APPS_PUBLIC_URL)");
+  if (baseUrl) writeSparklyIndex(apps);
+  else console.warn("skipping sparkly-index.json: pass --base-url (or set APPS_PUBLIC_URL)");
 }
 
 // The newest build's bundle id in a feed: highest numeric sparkle:version,
@@ -138,11 +140,11 @@ function feedBundleId(file) {
   return best?.id;
 }
 
-// sparkley-index.json, the Sparkly Mac app's index schema (Sparkley SPEC.md,
+// sparkly-index.json, the Sparkly Mac app's index schema (Sparkly SPEC.md,
 // "Generated index"). One entry per (platform, app); Sparkly knows only ios and
 // android, and an unknown platform fails the whole decode, so Mac apps are left out.
 // id is the real bundle identifier (Sparkly launches with it), never the slug.
-function writeSparkleyIndex(apps) {
+function writeSparklyIndex(apps) {
   const abs = (path) => `${baseUrl}/apps/${path}`;
   const entries = [];
   for (const app of apps) {
@@ -155,7 +157,7 @@ function writeSparkleyIndex(apps) {
 
       const id = [device, desktop].map((f) => f && feedBundleId(join(appsDir, f.url))).find(Boolean)
         ?? app.bundle_id;
-      if (!id) console.warn(`sparkley-index: ${app.slug} (${platform}) has no bundle id; using the slug, so Sparkly can't launch it`);
+      if (!id) console.warn(`sparkly-index: ${app.slug} (${platform}) has no bundle id; using the slug, so Sparkly can't launch it`);
 
       const entry = {
         id: id ?? app.slug,
@@ -173,8 +175,10 @@ function writeSparkleyIndex(apps) {
   const enrollUrl = opts["enroll-url"] ?? process.env.APPS_ENROLL_URL;
   if (enrollUrl) index.deviceEnrollmentURL = enrollUrl;
   index.apps = entries;
-  writeFileSync(sparkleyOut, JSON.stringify(index, null, 2) + "\n");
-  console.log(`wrote ${sparkleyOut} (${entries.length} entr${entries.length === 1 ? "y" : "ies"})`);
+  const json = JSON.stringify(index, null, 2) + "\n";
+  writeFileSync(sparklyOut, json);
+  writeFileSync(legacySparklyOut, json);
+  console.log(`wrote ${sparklyOut} (${entries.length} entr${entries.length === 1 ? "y" : "ies"})`);
 }
 
 build();

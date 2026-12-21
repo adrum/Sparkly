@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Publishes one ad-hoc/development .ipa into the site, in Sparkley's layout:
+// Publishes one ad-hoc/development .ipa into the site, in Sparkly's layout:
 //
 //   <root>/apps/<slug>/appcast-device.xml               one <item> per build, newest first
 //   <root>/apps/<slug>/app/<Name>-<short>-<build>.ipa
@@ -159,7 +159,7 @@ writeFileSync(join(buildsDir, `${fileBase}.plist`), `<?xml version="1.0" encodin
 </plist>
 `);
 
-// The feed item; enclosure relative to the app folder (Sparkley's preference).
+// The feed item; enclosure relative to the app folder (Sparkly's preference).
 const notes = notesHtml(opts.notes);
 const item = `
     <item>

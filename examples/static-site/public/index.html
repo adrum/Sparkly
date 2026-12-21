@@ -253,7 +253,7 @@
   }
 
   // One Sparkle 2 appcast → items, newest first: numeric sparkle:version
-  // descending, pubDate only as a tiebreak (Sparkley's ordering rule).
+  // descending, pubDate only as a tiebreak (Sparkly's ordering rule).
   function parseFeed(xml, feedUrl) {
     const doc = new DOMParser().parseFromString(xml, "application/xml");
     if (doc.getElementsByTagName("parsererror").length) throw new Error("not valid XML");
@@ -287,7 +287,7 @@
   }
 
   // Publishers ship a manifest beside each .ipa with the same basename
-  // (Sparkley: Sparkly generates them; a static host can't, so they're files).
+  // (Sparkly: Sparkly generates them; a static host can't, so they're files).
   function manifestUrl(ipaUrl) {
     return ipaUrl.replace(/\.ipa(\?.*)?$/i, ".plist");
   }
@@ -514,12 +514,19 @@
   });
 
   // Sparkly index (scripts/build-manifest.mjs writes it when given --base-url).
-  const sparklyUrl = new URL("sparkley-index.json", location.href).href;
-  fetch(sparklyUrl, { method: "HEAD", cache: "no-cache" }).then((res) => {
-    if (!res.ok) return;
-    $("#sparkly-url").textContent = sparklyUrl;
-    $("#sparkly").hidden = false;
-  }).catch(() => {});
+  // A site built before the rename has only sparkley-index.json.
+  let sparklyUrl = null;
+  (async () => {
+    for (const name of ["sparkly-index.json", "sparkley-index.json"]) {
+      const url = new URL(name, location.href).href;
+      const res = await fetch(url, { method: "HEAD", cache: "no-cache" }).catch(() => null);
+      if (!res?.ok) continue;
+      sparklyUrl = url;
+      $("#sparkly-url").textContent = url;
+      $("#sparkly").hidden = false;
+      return;
+    }
+  })();
   $("#copy-sparkly").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
     try {
